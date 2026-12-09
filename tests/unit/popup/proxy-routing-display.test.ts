@@ -96,6 +96,13 @@ describe("Popup active-tab split-tunnel location display", () => {
     expect(document.getElementById("detailLocation")?.textContent).toContain("Pomona, United States");
     expect(document.getElementById("detailLocation")?.textContent).toContain("34.043000");
     expect(document.getElementById("detailTimezone")?.textContent).toContain("America/Los_Angeles");
+    // Sites tab "This site" card must also reflect the active split-tunnel exit instead of Hong Kong
+    expect(document.querySelector("#thisSiteRow .site-row-value")?.textContent).toBe(
+      "Pomona, United States"
+    );
+    expect(document.querySelector("#thisSiteRow .site-row-sub")?.textContent).toContain(
+      "Split-Tunnel · Telegram"
+    );
     // Unified Main toggle is ON (auto split-tunnel), manual picker & legacy Re-sync button both hidden
     expect((document.getElementById("vpnSyncToggle") as HTMLInputElement).checked).toBe(true);
     expect(document.querySelector('label[for="vpnSyncToggle"]')?.textContent).toBe(
@@ -145,6 +152,7 @@ describe("Popup active-tab split-tunnel location display", () => {
     expect((document.getElementById("vpnSyncToggle") as HTMLInputElement).checked).toBe(false);
     expect(document.querySelector('label[for="vpnSyncToggle"]')?.textContent).toBe("自动跟随分流");
     expect(document.getElementById("locationName")?.textContent).toBe("Hong Kong");
+    expect(document.querySelector("#thisSiteRow .site-row-value")?.textContent).toBe("Hong Kong");
     expect(document.getElementById("inputModeTabs")?.style.display).not.toBe("none");
     expect(document.getElementById("searchMode")?.style.display).toBe("block");
     expect(document.getElementById("vpnSyncMode")?.style.display).toBe("none");
@@ -191,5 +199,9 @@ describe("Popup active-tab split-tunnel location display", () => {
     expect(document.getElementById("locationName")?.textContent).toBe("直连本机（已自动旁路）");
     expect(document.getElementById("detailLocation")?.textContent).toContain("DIRECT");
     expect(document.getElementById("detailTimezone")?.textContent).toContain("DIRECT");
+    expect(document.querySelector("#thisSiteRow .site-row-value")?.textContent).toBe("直连放行");
+    expect(document.querySelector("#thisSiteRow .site-row-sub")?.textContent).toContain(
+      "分流直连"
+    );
   });
 });

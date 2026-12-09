@@ -235,6 +235,7 @@ export async function loadSettings(preloaded?: Settings): Promise<void> {
         if (starBtnEl) starBtnEl.style.display = "none";
       }
       updateDetailsView(settings, tabInsight);
+      renderThisSiteCard(settings, tabUrl, proLocked, tabInsight);
     }
 
     // Mirror every restored select into its value row (Theme, Language and

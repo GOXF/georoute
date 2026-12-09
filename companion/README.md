@@ -1,17 +1,21 @@
-# GeoRoute Companion Bridge (Optional, Recommended for 100% Accuracy)
+# GeoRoute Companion Bridge (100% Optional — Power Users)
 
-GeoRoute's browser extension works **standalone** by talking directly to Mihomo / Clash's External Controller (`GET /configs`, `/proxies`, `/rules`, `ws:///connections`).
+> **Most users do NOT need this bridge.** GeoRoute's browser extension works **standalone** out of the box by talking directly to your Mihomo / Clash External Controller (`GET /configs`, `/proxies`, `/rules`, and live `ws:///connections`), and lets you pin any unnamed US/CA/AU node's city once via **Set City** in the popup UI.
 
-Running this single-file, **zero-dependency** Node.js bridge (`mihomo-bridge.mjs`) unlocks two capabilities browsers cannot perform from an extension sandbox:
+This single-file, **zero-dependency** Node.js script (`mihomo-bridge.mjs`) is strictly optional for power users who want two advanced capabilities that browser extension sandboxes do not allow:
 
-1. **Exact Pre-Navigation RuleSet Matching** — reads your local Mihomo/Clash `ruleset/*.yaml` files so every tab's exit node is known *before* its first `<script>` executes (zero cold-start timezone/locale race).
-2. **Exact Per-Node Exit-IP Probing** — discovers the real public exit IP, city, coordinates, and IANA timezone of every proxy node (critical for multi-timezone countries like US/CA/AU and transit/IEPL/IX nodes).
+1. **Exact Local RuleSet Pre-Matching** — reads your local Mihomo / Clash `ruleset/*.yaml` files (`classical` and `domain` behaviors) so every tab's exit node is known *before* its first `<script>` executes.
+2. **Automatic Per-Node Exit-IP Probing** — discovers the true public exit IP, city, coordinates, and IANA timezone of every proxy node (helpful if you have many unnamed US/CA/AU or IEPL/IX transit nodes).
 
-## Quick Start
+> **Security & Transparency Note:** We deliberately do **not** ship `.cmd`, `.vbs`, or binary wrapper scripts. `mihomo-bridge.mjs` is one plain, auditable JavaScript file with zero external packages that you can read line-by-line before running explicitly with `node`.
 
-### 1. Enable the 1-Port Loopback Probe Hook in Clash Verge / Mihomo
+---
 
-Copy the snippet from [`clash-verge-probe-hook.js`](./clash-verge-probe-hook.js) into your Clash Verge **Global Extend Script** (or merge the `proxy-groups` + `listeners` block into your Mihomo YAML):
+## Setup
+
+### 1. Add the 1-Port Loopback Probe Hook in Clash Verge / Mihomo
+
+Copy [`clash-verge-probe-hook.js`](./clash-verge-probe-hook.js) into Clash Verge's **Global Extend Script** (or merge the YAML block below into your Mihomo config):
 
 ```yaml
 proxy-groups:
@@ -28,25 +32,23 @@ listeners:
     proxy: GeoSpoof-Probe
 ```
 
-This does **not** alter any of your routing rules or daily browsing traffic.
+This adds one hidden loopback listener on `127.0.0.1:17899` used solely for exit-IP probing and does **not** alter any of your normal routing rules or browsing traffic.
 
-### 2. Start the Bridge
+### 2. Run the Bridge with Node.js
 
-Requires Node.js 18+ (zero `npm install` needed):
+Requires Node.js 18+ (no `npm install` needed):
 
 ```bash
 node companion/mihomo-bridge.mjs
 ```
 
-On Windows, you can also double-click [`start-bridge-windows.cmd`](./start-bridge-windows.cmd) (console window) or [`start-bridge-hidden.vbs`](./start-bridge-hidden.vbs) (silent background process; drop a shortcut in `shell:startup` for auto-start on login).
-
 It automatically detects Clash Verge / Clash Party / FlClash / `~/.config/mihomo` and listens strictly on `http://127.0.0.1:19098`.
 
-Optional CLI flags / environment variables:
+#### Optional CLI Flags / Environment Variables
 
 | Flag | Env Variable | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `--port` | `GEOROUTE_BRIDGE_PORT` | `19098` | Local bridge listen port |
+| `--port` | `GEOROUTE_BRIDGE_PORT` | `19098` | Local bridge listen port (`127.0.0.1` only) |
 | `--token` | `GEOROUTE_BRIDGE_TOKEN` | _(empty)_ | Optional Bearer token for bridge auth |
 | `--controller` | `MIHOMO_CONTROLLER` | _(auto-detected)_ | Mihomo External Controller URL |
 | `--secret` | `MIHOMO_SECRET` | _(auto-detected)_ | Mihomo External Controller secret |
@@ -54,10 +56,9 @@ Optional CLI flags / environment variables:
 | `--probe-group` | `GEOROUTE_PROBE_GROUP` | `GeoSpoof-Probe` | Isolated selector group name |
 | `--probe-port` | `GEOROUTE_PROBE_PORT` | `17899` | Loopback listener port bound to probe group |
 
-### 3. Connect in GeoRoute Popup
+### 3. Sync in GeoRoute
 
-Open **GeoRoute → Settings (⚙) → Split-Tunnel Proxy**:
+Open **GeoRoute → ⚙️ Settings → Split-Tunnel Proxy**:
 
-1. Enable **Follow Clash / Mihomo Split-Tunnel**.
-2. Enter your Controller URL (e.g. `http://127.0.0.1:9097`) and Secret.
-3. Keep Bridge URL at `http://127.0.0.1:19098` and click **Save & Sync**.
+1. Keep **Bridge URL** at `http://127.0.0.1:19098` (and enter Bridge Token if you passed `--token`).
+2. Click **Save & Sync**, then click **Probe All Exit IPs**.

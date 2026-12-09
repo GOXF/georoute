@@ -17,6 +17,7 @@
  */
 
 import type { Settings } from "@/shared/types/settings";
+import type { TabRoutingInsight } from "@/shared/proxy-routing/types";
 import { isOwnExtensionPage } from "./active-tab";
 import { announce, spokenValue } from "./announce";
 import { clearCardUndo, getCardUndo, setCardUndo } from "./card-undo";
@@ -31,6 +32,7 @@ import { buildSiteRow } from "./site-row";
 import {
   computeThisSiteCard,
   type ThisSiteCard,
+  type ThisSiteOpens,
   type ThisSiteReason,
   type ThisSiteSource,
   type ThisSiteValue,
@@ -46,7 +48,12 @@ const OPENS_MAIN_ID = "card-opens-main";
 const REASON_ID = "thisSiteReason";
 
 /** The last rendered inputs, so a failed write can re-render from them. */
-let last: { settings: Settings; tabUrl: string | undefined; proLocked: boolean } | null = null;
+let last: {
+  settings: Settings;
+  tabUrl: string | undefined;
+  proLocked: boolean;
+  tabInsight?: TabRoutingInsight | null;
+} | null = null;
 let model: ThisSiteCard = { kind: "hidden" };
 /** A card write is in flight; repeat activations are ignored. */
 let pending = false;
@@ -83,9 +90,8 @@ function sourceText(source: ThisSiteSource): string | null {
 }
 
 /** What opening the row does, read as its description. */
-function opensDescription(card: ShownCard): string | null {
-  const { site } = card;
-  switch (card.opens.kind) {
+function opensDescription(site: string, opens: ThisSiteOpens): string | null {
+  switch (opens.kind) {
     case "edit":
       return t("siteLocation_changeAria", [site]) || `Change the location for ${site}`;
     case "new":
@@ -93,6 +99,49 @@ function opensDescription(card: ShownCard): string | null {
     case "none":
       return null;
   }
+}
+
+function resolveEffectiveDisplay(
+  card: ShownCard,
+  tabInsight: TabRoutingInsight | null | undefined
+): {
+  value: string;
+  sub: string | null;
+  opens: ThisSiteOpens;
+  suppressSetLocationButton: boolean;
+} {
+  const proxyActive = Boolean(tabInsight?.proxyRoutingActive && tabInsight.route);
+  if (card.source === "main" && proxyActive && tabInsight?.route) {
+    const isZh = (document.documentElement.lang || "").toLowerCase().startsWith("zh");
+    const allowOverrideOpen: ThisSiteOpens = last?.proLocked ? { kind: "none" } : { kind: "new" };
+    if (tabInsight.route.isDirect && !tabInsight.effectiveEnabled) {
+      return {
+        value: isZh ? "直连放行" : "DIRECT",
+        sub: isZh ? "分流直连 · 使用本机真实位置" : "Split-Tunnel DIRECT · Real local",
+        opens: allowOverrideOpen,
+        suppressSetLocationButton: true,
+      };
+    }
+    if (tabInsight.effectiveEnabled && tabInsight.nodeGeo) {
+      const place =
+        tabInsight.nodeGeo.locationName?.displayName ||
+        tabInsight.nodeGeo.locationName?.city ||
+        tabInsight.nodeGeo.timezone.identifier;
+      const group = tabInsight.route.proxyGroup || tabInsight.route.leafNode;
+      return {
+        value: place,
+        sub: isZh ? `分流自动匹配 · ${group}` : `Split-Tunnel · ${group}`,
+        opens: allowOverrideOpen,
+        suppressSetLocationButton: true,
+      };
+    }
+  }
+  return {
+    value: valueText(card.value),
+    sub: sourceText(card.source),
+    opens: card.opens,
+    suppressSetLocationButton: false,
+  };
 }
 
 type CardButton = NonNullable<ShownCard["button"]>;
@@ -130,7 +179,7 @@ export function statusAnnouncement(name: string, value: string): string {
 /** The card's status as last rendered ("twitch.tv: Off."), or null while it's hidden. */
 export function cardStatusText(): string | null {
   if (model.kind !== "shown") return null;
-  return statusAnnouncement(model.site, valueText(model.value));
+  return statusAnnouncement(model.site, resolveEffectiveDisplay(model, last?.tabInsight).value);
 }
 
 /**
@@ -140,10 +189,11 @@ export function cardStatusText(): string | null {
 export function renderThisSiteCard(
   settings: Settings,
   tabUrl: string | undefined,
-  proLocked: boolean
+  proLocked: boolean,
+  tabInsight?: TabRoutingInsight | null
 ): void {
   wireCardOnce();
-  last = { settings, tabUrl, proLocked };
+  last = { settings, tabUrl, proLocked, tabInsight };
   // The undo belongs to the tab its Remove ran on.
   const undo = getCardUndo();
   if (undo !== null && undo.tabUrl !== tabUrl) clearCardUndo();
@@ -178,22 +228,27 @@ function renderCard(): void {
   }
   section.hidden = false;
   const card = model;
-  const opens = card.opens.kind !== "none";
+  const effective = resolveEffectiveDisplay(card, last?.tabInsight);
+  const effectiveButton =
+    effective.suppressSetLocationButton && card.button?.action === "setLocation"
+      ? null
+      : card.button;
+  const opens = effective.opens.kind !== "none";
   const reasonLine = reasonText(card.reason);
   // A plain row isn't a Tab stop, so a button after it is described by the
   // value, then the reason (rows 7, 8, 9; N22).
-  const describeButton = !opens && card.button !== null;
+  const describeButton = !opens && effectiveButton !== null;
 
   const { row, description } = buildSiteRow({
     host: card.site,
-    value: valueText(card.value),
-    sub: sourceText(card.source),
+    value: effective.value,
+    sub: effective.sub,
     opens,
-    description: opensDescription(card),
+    description: opensDescription(card.site, effective.opens),
     idPrefix: ROW_ID_PREFIX,
     valueId: describeButton ? VALUE_ID : null,
     onActivate: () => {
-      activateRow(card, row);
+      activateRow(card.site, effective.opens, row);
     },
   });
   // A row that is a Tab stop carries the reason itself (rows 6, 11; N24).
@@ -206,14 +261,14 @@ function renderCard(): void {
   reason.textContent = reasonLine ?? "";
   reason.hidden = reasonLine === null;
 
-  if (card.button === null) {
+  if (effectiveButton === null) {
     hideButton(button);
   } else {
-    const label = buttonLabel(card.button);
+    const label = buttonLabel(effectiveButton);
     button.textContent = label;
     // A list change names the site, because the row may not be a Tab stop.
     // Turning protection on and setting the location aren't per site.
-    if (card.button.action === "add" || card.button.action === "remove") {
+    if (effectiveButton.action === "add" || effectiveButton.action === "remove") {
       button.setAttribute("aria-label", filtersActionAriaLabel(label, card.site));
     } else {
       button.removeAttribute("aria-label");
@@ -224,7 +279,7 @@ function renderCard(): void {
       if (reasonLine !== null) describedBy.push(REASON_ID);
     }
     // "Set Location" says where it goes: "Opens the Main tab".
-    if (card.button.action === "setLocation") {
+    if (effectiveButton.action === "setLocation") {
       const opensMain = document.createElement("span");
       opensMain.className = "visually-hidden";
       opensMain.id = OPENS_MAIN_ID;
@@ -258,13 +313,13 @@ function syncActions(): void {
 }
 
 /** The row: the editor on the entry that applies, or a new entry for the site. */
-function activateRow(card: ShownCard, row: HTMLElement): void {
-  switch (card.opens.kind) {
+function activateRow(site: string, opens: ThisSiteOpens, row: HTMLElement): void {
+  switch (opens.kind) {
     case "edit":
-      openSiteLocationEditor({ entryId: card.opens.entryId, opener: row, origin: "root" });
+      openSiteLocationEditor({ entryId: opens.entryId, opener: row, origin: "root" });
       return;
     case "new":
-      openSiteLocationEditor({ entryId: null, opener: row, origin: "root", prefill: card.site });
+      openSiteLocationEditor({ entryId: null, opener: row, origin: "root", prefill: site });
       return;
     case "none":
       return;
@@ -336,7 +391,7 @@ async function handleButton(): Promise<void> {
   if (!saved) {
     pending = false;
     button?.removeAttribute("aria-disabled");
-    if (last) renderThisSiteCard(last.settings, last.tabUrl, last.proLocked);
+    if (last) renderThisSiteCard(last.settings, last.tabUrl, last.proLocked, last.tabInsight);
     setHidden("thisSiteError", false);
     syncActions();
     return;

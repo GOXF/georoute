@@ -321,9 +321,9 @@ function renderProxyStatus(status: ProxyRoutingStatusResponse): void {
       const wsTag = status.wsConnected ? "WS Live" : "Polling";
       const bridgeTag = status.bridgeConnected
         ? status.probeReady
-          ? `Bridge: ${status.bridgeRuleSetCount} rulesets · Exit-IP Probe Ready`
-          : `Bridge: ${status.bridgeRuleSetCount} rulesets (add probe hook for exact exit IP)`
-        : "Pure extension mode (Bridge offline)";
+          ? `Companion Bridge: ${status.bridgeRuleSetCount} rulesets · Exit-IP Probe Ready`
+          : `Companion Bridge: ${status.bridgeRuleSetCount} rulesets`
+        : "Standalone mode (direct Mihomo connection · no companion script needed)";
       pill.appendChild(
         el(
           "div",

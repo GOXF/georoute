@@ -1,123 +1,129 @@
 # GeoRoute
 
-**Split-tunnel proxy-aware geolocation, timezone, locale & WebRTC consistency extension for Chromium and Firefox.**
+[English](README.md) | [简体中文](README.zh-CN.md)
 
-> **Attribution & License:** GeoRoute is an independent open-source fork derived from [GeoSpoof](https://github.com/GeoSpoof/geospoof) under the **Apache License 2.0** (see [LICENSE](LICENSE) and [NOTICE](NOTICE)). It is not affiliated with or endorsed by GeoSpoof LLC.
+**Split-tunnel proxy-aware geolocation, timezone, locale & WebRTC consistency extension for Chrome, Edge, Brave, and Firefox.**
 
----
-
-## Why GeoRoute Exists
-
-Traditional geolocation spoofers assume a **single global VPN exit** and probe one fixed IP-echo URL (like `checkip.amazonaws.com`). If you use rule-based split-tunneling (**Clash Verge / Mihomo / Clash Party / FlClash**), every website exits from a different region:
-
-- Domestic sites (`GeositeCN` / `GEOIP,cn`) go **`DIRECT`**
-- AI services (`AI` rule-set) might exit in **Japan**
-- Google / Social services might exit in **United States**
-- Fallback traffic (`Match` / `Final`) might exit in **Hong Kong**
-
-A single-exit spoofer freezes every tab to whichever node handles `checkip.amazonaws.com` — creating immediate IP-vs-timezone/location contradictions across almost every tab.
-
-**GeoRoute fixes this at the architecture level** and closes the remaining cross-signal fingerprint gaps:
-
-### What GeoRoute Adds Over Upstream
-
-1. **Real-Time Mihomo / Clash Split-Tunnel Following**
-   - Connects directly to Mihomo's External Controller (`GET /configs`, `/proxies`, `/rules`, and live `ws:///connections`).
-   - Supports `rule`, `global`, and `direct` modes automatically.
-   - Detects policy-group switches in Clash Verge / Mihomo and immediately re-aligns all affected open tabs.
-   - **DIRECT Auto-Bypass**: domestic/LAN sites routed to `DIRECT` automatically bypass spoofing (preserving real local location, timezone, language, and optionally native WebRTC for local video calls).
-   - **Pre-Navigation Prediction + Live Connection Calibration**: evaluates Mihomo's ordered rule list *before* page scripts run to avoid cold-start races, while `ws:///connections` captures `GEOIP` / `IP-CIDR` / SNI-sniffed routes in real time.
-
-2. **Optional Zero-Dependency Companion Bridge (`companion/mihomo-bridge.mjs`)**
-   - Reads your exact local Mihomo `ruleset/*.yaml` files (`classical` and `domain` behaviors) for 100% faithful pre-navigation matching.
-   - Performs **exact per-node public exit-IP probing** via a single hidden loopback listener (`GeoSpoof-Probe` on `127.0.0.1:17899`) — discovering the true city, coordinates, and IANA timezone of every exit node (critical for multi-timezone countries like US/CA/AU and IEPL/IX transit nodes) with **zero impact** on normal browsing traffic.
-
-3. **Triple Engine-Level CDP Spoofing (Chromium)**
-   - Extends `chrome.debugger` engine-level spoofing beyond timezone to enforce all three axes in Blink/V8 (including URL/Module Workers and cross-site iframes on Chrome 125+):
-     - `Emulation.setTimezoneOverride`
-     - `Emulation.setLocaleOverride` (closes the Chromium Worker/iframe locale leak when Reported Language is enabled)
-     - `Emulation.setGeolocationOverride` (dual-layer coordinate parity without clobbering site permissions)
-   - Explicitly clears all three overrides before detaching when a tab switches to a `DIRECT` site or spoofing turns off.
-
-4. **SpeechSynthesis Voice List Alignment**
-   - Filters `speechSynthesis.getVoices()` (top-level window + same-origin iframes) to real native OS voices matching the active spoofed Reported Language — never synthesizing fake WebIDL objects and never leaking conflicting native OS voice packs (such as `zh-CN` voices while spoofing `en-US` or `ja-JP`).
-
-5. **Per-Site WebRTC Hygiene**
-   - Keeps strict WebRTC ICE/stats blocking on proxied tabs while optionally unblocking WebRTC on bypassed `DIRECT` tabs so domestic calls/meetings keep working.
-
-6. **Locale-Aligned `Date.prototype.toString()` + Per-Tab `Accept-Language` DNR**
-   - Ensures per-tab `declarativeNetRequest` `Accept-Language` rules stay active in split-tunnel mode (never forcing a global header onto `DIRECT` tabs).
-   - Aligns fallback JS `Date.prototype.toString()` long timezone names with the active spoofed locale.
-
-7. **Built-In 6-Axis Signal Consistency Auditor**
-   - Inspect the active tab in **Details → Signal Consistency Audit** to verify split-tunnel route, exit-IP precision, timezone, language/`Accept-Language`, speech voices, engine-level CDP, and WebRTC — with one-click fix buttons for any contradiction.
+> **Zero scripts required.** Download a pre-built release ZIP, load it in your browser, connect to your Clash Verge / Mihomo local controller, and every tab automatically aligns its GPS coordinates, IANA timezone, browser language, `Accept-Language`, speech voices, and WebRTC policy with that tab's real proxy exit.
 
 ---
 
-## Quick Start
+## Why GeoRoute?
 
-### 1. Build the Extension
+Ordinary geolocation spoofers assume a **single global VPN exit** and pin every browser tab to one fixed city. If you use rule-based split-tunneling (**Clash Verge / Mihomo / Clash Party / FlClash**), different websites exit from different countries at the same time:
+
+| Website | Clash / Mihomo Route | What Ordinary Spoofers Report | What GeoRoute Reports |
+| :--- | :--- | :--- | :--- |
+| Domestic sites (Bilibili, Baidu, Taobao…) | `DIRECT` | Fake overseas city (conflicts with local IP, breaks local calls) | **Auto-Bypassed (`DIRECT`)** — real local location, timezone & WebRTC |
+| AI platforms | `AI` → Japan node | Fixed single city (mismatch!) | **Tokyo, Japan** (`Asia/Tokyo`, `ja-JP`) |
+| Telegram / Social | `Telegram` → US node | Fixed single city (mismatch!) | **Los Angeles / Pomona, US** (`America/Los_Angeles`, `en-US`) |
+| Fallback traffic | `Final` → Hong Kong node | Fixed single city | **Hong Kong** (`Asia/Hong_Kong`, `zh-HK`) |
+
+GeoRoute reads your live split-tunnel routing decisions and keeps **every browser signal on every tab consistent with its actual exit IP** — with zero cross-signal contradictions.
+
+---
+
+## Quick Start (3 Steps — No Node.js, No CMD, No Scripts)
+
+### Step 1: Download the Pre-Built Extension
+
+1. Go to the [**GitHub Releases**](https://github.com/yinyues2/georoute/releases) page.
+2. Download the ZIP for your browser and unzip it:
+   - **Chrome / Edge / Brave / Arc:** `georoute-chromium-v2.3.0.zip`
+   - **Firefox:** `georoute-firefox-v2.3.0.zip`
+
+### Step 2: Load It in Your Browser
+
+- **Chrome / Edge / Brave:**
+  1. Open `chrome://extensions` (or `edge://extensions`).
+  2. Toggle **Developer mode** ON (top-right).
+  3. Click **Load unpacked** and select the unzipped folder.
+- **Firefox:**
+  1. Open `about:debugging#/runtime/this-firefox`.
+  2. Click **Load Temporary Add-on…** and select `manifest.json` inside the unzipped folder.
+
+### Step 3: Connect to Clash Verge / Mihomo
+
+1. Open your Clash client (e.g., **Clash Verge → Settings → External Controller**) and note your **Controller Address** (usually `http://127.0.0.1:9097` or `http://127.0.0.1:9090`) and **Secret** (if set).
+2. Click the **GeoRoute** toolbar icon → **⚙️ Settings** → **Split-Tunnel Proxy**.
+3. Enter your **Controller URL** and **Secret**, leave Bridge URL untouched, and click **Save & Sync**.
+4. Return to the **Main** tab and use the single switch:
+   - **Auto-Follow Split-Tunnel ON** → Fully automatic per-tab spoofing following Clash/Mihomo rules.
+   - **Auto-Follow Split-Tunnel OFF** → Manual mode using your chosen city or coordinates.
+
+### Recommended Settings for Zero-Leak Consistency
+
+- **Main tab:** Turn on **Location Protection** and **WebRTC Protection**.
+- **Settings → What sites see → Reported Language:** Set to **Match my location**.
+- **Settings → Advanced (Chromium):** Turn on **Engine-level Spoofing** (enforces timezone, locale, and geolocation natively inside Blink/V8 Workers and cross-site iframes).
+
+---
+
+## Standalone Mode vs. Optional Companion Bridge
+
+**95% of users never need any script or Node.js.** GeoRoute works completely standalone right out of the box.
+
+| Capability | Standalone Extension Mode (Default) | With Optional Companion Bridge |
+| :--- | :--- | :--- |
+| **External scripts / Node.js needed?** | **None (0 scripts)** | Optional single-file JS (`node companion/mihomo-bridge.mjs`) |
+| Live Clash / Mihomo split-tunnel following | Yes (`ws:///connections` + `/rules` + `/proxies`) | Yes |
+| `DIRECT` domestic/LAN auto-bypass | Yes (built-in rules + live connection detection) | Yes (100% exact local `ruleset/*.yaml` pre-matching) |
+| Single-timezone regions (`HK/JP/SG/TW/KR/UK/DE/FR/NL…`) | Automatic | Automatic |
+| City-named multi-timezone nodes (`LAX/NYC/SJC/Seattle…`) | Automatic | Automatic |
+| Unnamed multi-timezone nodes (e.g. `US-Node-01` with no city) | Click **Set City** once in Settings UI (saved permanently) | Automatic real exit-IP city & timezone probing |
+
+> **Why we don't ship `.cmd` / `.vbs` / `.exe` launchers:** Asking users to double-click opaque scripts is a bad security habit. Standalone mode covers everyday users with zero scripts. Power users who want automated batch exit-IP probing can audit the single plain-JavaScript, zero-dependency file [`companion/mihomo-bridge.mjs`](companion/mihomo-bridge.mjs) and run it explicitly with `node companion/mihomo-bridge.mjs`. See [`companion/README.md`](companion/README.md) for details.
+
+---
+
+## Full-Spectrum Consistency Features
+
+1. **Real-Time Clash / Mihomo Split-Tunnel Following** — Supports `rule`, `global`, and `direct` modes; instantly re-aligns affected tabs when you switch proxy nodes in Clash.
+2. **Automatic `DIRECT` Bypass** — Sites routed to `DIRECT` keep your real local location, timezone, language, and (optionally) native WebRTC so local meetings and calls work smoothly.
+3. **Triple Engine-Level CDP Spoofing (Chromium)** — Uses `chrome.debugger` to set `Emulation.setTimezoneOverride`, `Emulation.setLocaleOverride`, and `Emulation.setGeolocationOverride` directly in Blink/V8 (covering URL/Module Workers and cross-site iframes), cleanly clearing all three overrides on `DIRECT` or disabled tabs.
+4. **SpeechSynthesis Voice Alignment** — Filters `speechSynthesis.getVoices()` to real native OS voices matching the active spoofed locale (no fake WebIDL objects, no conflicting native language packs).
+5. **Per-Tab `Accept-Language` Isolation** — Sends locale-matched `Accept-Language` HTTP headers per proxied tab while leaving `DIRECT` tabs untouched.
+6. **Per-Site WebRTC Hygiene** — Blocks WebRTC local IP leaks on proxied tabs while letting bypassed `DIRECT` tabs keep native WebRTC if enabled.
+7. **Built-In 6-Axis Consistency Auditor** — Open **Details → Signal Consistency Audit** to verify route, exit-IP precision, timezone, language/`Accept-Language`, speech voices, CDP status, and WebRTC at a glance — with one-click fixes.
+
+---
+
+## FAQ
+
+**Q: Why does Chrome show a top banner saying `"GeoRoute started debugging this browser"`?**  
+That banner appears whenever Chromium's **Engine-level Spoofing** (`chrome.debugger` API) is turned on — it is a built-in Chrome security notice. You can either turn off Engine-level Spoofing (JS-level protection still works) or launch Chrome with the standard flag `--silent-debugger-extension-api` in your desktop shortcut target to hide the banner.
+
+**Q: Can I pin a specific website to a fixed city while keeping Auto-Follow ON for everything else?**  
+Yes! Open the **Sites** tab while visiting that website, click the **This site** row, and choose a dedicated per-site location. Explicit per-site locations always take priority over split-tunnel routing.
+
+**Q: Does GeoRoute touch my Clash routing rules or proxy traffic?**  
+No. GeoRoute only reads routing state from your local Clash/Mihomo controller so your browser's reported geolocation/timezone/language matches where your traffic is already going.
+
+---
+
+## Privacy & Security
+
+- **Zero telemetry, zero GeoRoute backend.** All settings, controller secrets, and cached node cities stay strictly in local `browser.storage.local`.
+- Secrets are redacted from debug logs and never exposed to web pages.
+- If you opt into the Companion Bridge, it binds strictly to `127.0.0.1`, checks `Host` and extension `Origin` headers (DNS rebinding protection), enforces path containment on local rulesets, and supports optional Bearer token auth.
+
+---
+
+## Build from Source (Developers)
 
 Requires Node.js >= 24 (or compatible Node version with Vite):
 
 ```bash
 npm ci
-npm run build:chromium   # outputs to dist/
-# or for Firefox:
-npm run build:firefox
-```
-
-Load `dist/` in Chrome via `chrome://extensions` → enable **Developer mode** → **Load unpacked** → select the `dist` folder.
-
-### 2. Enable Split-Tunnel Following
-
-1. Open **GeoRoute → Settings (⚙) → Split-Tunnel Proxy → Clash / Mihomo Routing**.
-2. Turn on **Follow Split-Tunnel Rules**.
-3. Set your Mihomo External Controller URL (e.g. `http://127.0.0.1:9097`) and Secret (if configured).
-4. Click **Save & Sync**.
-5. For maximum consistency across every signal:
-   - Enable **Location Protection** & **WebRTC Protection** on the Main tab.
-   - Set **Reported Language** to **Match my location** (Settings → What sites see).
-   - Enable **Engine-level Spoofing** (Settings → Advanced, Chromium).
-
-### 3. Optional: Start the Zero-Dependency Companion Bridge (100% Exact RuleSets + Exit-IP Probing)
-
-See [`companion/README.md`](companion/README.md) for full details:
-
-1. Add [`companion/clash-verge-probe-hook.js`](companion/clash-verge-probe-hook.js) to your Clash Verge Global Extend Script (injects 1 hidden `GeoSpoof-Probe` group + `127.0.0.1:17899` loopback listener).
-2. Run:
-   ```bash
-   node companion/mihomo-bridge.mjs
-   ```
-3. Click **Save & Sync** → **Probe All Exit IPs** in GeoRoute Settings.
-
----
-
-## Engine-Level Spoofing
-
-When **Engine-level Spoofing** is enabled on Chromium, GeoRoute uses `chrome.debugger` (CDP) to enforce `Emulation.setTimezoneOverride`, `Emulation.setLocaleOverride`, and `Emulation.setGeolocationOverride` directly inside Blink/V8 (covering URL/Module Workers and cross-site iframes).
-
-Chrome displays a `"GeoRoute started debugging this browser"` infobar while a debugger session is attached. To hide the infobar on desktop Chrome, launch Chrome with:
-
-```bash
---silent-debugger-extension-api
-```
-
-## Privacy & Security
-
-- Zero telemetry, zero external backend owned by GeoRoute.
-- Mihomo controller secrets and bridge tokens stay strictly in local `browser.storage.local`, are redacted from debug logs, and are never injected into web pages.
-- `companion/mihomo-bridge.mjs` binds strictly to `127.0.0.1`, validates `Host` (DNS rebinding protection) and strict browser-extension `Origin` headers, enforces path containment on ruleset files, and supports constant-time Bearer token authentication.
-
-## Development & Validation
-
-```bash
 npm run type-check
 npm run lint
 npm test
-npm run build:chromium
+npm run build:chromium   # outputs to dist/
+npm run build:firefox    # outputs to dist/
 ```
 
-## License
+---
 
-Licensed under the **Apache License 2.0**. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+## Attribution & License
+
+GeoRoute is an independent open-source fork derived from [GeoSpoof](https://github.com/GeoSpoof/geospoof) under the **Apache License 2.0** (see [LICENSE](LICENSE) and [NOTICE](NOTICE)). It is not affiliated with or endorsed by GeoSpoof LLC.

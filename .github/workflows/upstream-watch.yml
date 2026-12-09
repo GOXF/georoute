@@ -1,0 +1,115 @@
+name: Upstream Release Watch
+
+on:
+  schedule:
+    # Every Monday at 02:00 UTC (10:00 Beijing Time)
+    - cron: "0 2 * * 1"
+  workflow_dispatch:
+
+# Strictly read-only on repository contents — this workflow NEVER modifies code
+# or auto-merges upstream commits. It only opens a reminder Issue when upstream
+# publishes a newer release.
+permissions:
+  contents: read
+  issues: write
+
+env:
+  UPSTREAM_REPO: GeoSpoof/geospoof
+  # Update this baseline tag whenever you intentionally port a newer upstream release.
+  UPSTREAM_BASE_TAG: v2.3.0
+
+jobs:
+  check-upstream:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check upstream GeoSpoof for newer releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_REPO: ${{ github.repository }}
+        run: |
+          node -e '
+            const token = process.env.GH_TOKEN;
+            const upstream = process.env.UPSTREAM_REPO;
+            const baseTag = process.env.UPSTREAM_BASE_TAG;
+            const targetRepo = process.env.TARGET_REPO;
+
+            function parseSemver(tag) {
+              const m = String(tag || "").trim().match(/^v?(\d+)\.(\d+)\.(\d+)/);
+              return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+            }
+
+            function isNewer(candidate, base) {
+              const a = parseSemver(candidate);
+              const b = parseSemver(base);
+              if (a && b) {
+                for (let i = 0; i < 3; i++) {
+                  if (a[i] !== b[i]) return a[i] > b[i];
+                }
+                return false;
+              }
+              return Boolean(candidate && candidate !== base);
+            }
+
+            async function ghFetch(url, init = {}) {
+              const resp = await fetch(url, {
+                ...init,
+                headers: {
+                  Accept: "application/vnd.github+json",
+                  Authorization: `Bearer ${token}`,
+                  "User-Agent": "georoute-upstream-watch",
+                  ...(init.headers || {}),
+                },
+              });
+              if (!resp.ok) {
+                throw new Error(`GitHub API ${url} failed: HTTP ${resp.status}`);
+              }
+              return resp.json();
+            }
+
+            (async () => {
+              const latest = await ghFetch(`https://api.github.com/repos/${upstream}/releases/latest`);
+              const latestTag = String(latest.tag_name || "").trim();
+              console.log(`Baseline: ${baseTag} | Upstream latest: ${latestTag}`);
+
+              if (!isNewer(latestTag, baseTag)) {
+                console.log("Already up to date with upstream baseline. No issue needed.");
+                return;
+              }
+
+              const title = `[Upstream] GeoSpoof ${latestTag} released`;
+              const existing = await ghFetch(
+                `https://api.github.com/repos/${targetRepo}/issues?state=all&per_page=100`
+              );
+              if (existing.some((issue) => issue && issue.title === title)) {
+                console.log(`Notification issue already exists for ${latestTag}. Skipping.`);
+                return;
+              }
+
+              const publishedAt = latest.published_at || "unknown";
+              const releaseUrl = latest.html_url || `https://github.com/${upstream}/releases/tag/${latestTag}`;
+              const compareUrl = `https://github.com/${upstream}/compare/${encodeURIComponent(baseTag)}...${encodeURIComponent(latestTag)}`;
+
+              const body = [
+                `Upstream **[${upstream}](https://github.com/${upstream})** published a new release: **\`${latestTag}\`** (current GeoRoute baseline: \`${baseTag}\`).`,
+                "",
+                `- **Release Notes:** ${releaseUrl}`,
+                `- **Diff vs. Baseline:** ${compareUrl}`,
+                `- **Published:** ${publishedAt}`,
+                "",
+                "### Manual Review Checklist (Never Auto-Merge)",
+                "1. Inspect the upstream release notes & diff for security fixes, Chromium MV3 / CDP compatibility fixes, or upstream bug fixes.",
+                "2. If no relevant changes exist, simply close this issue (this workflow will not re-open it for the same tag).",
+                "3. If worth porting, cherry-pick onto a feature branch, verify full `validate` CI passes, merge via PR, and update `UPSTREAM_BASE_TAG` in `.github/workflows/upstream-watch.yml`.",
+              ].join("\n");
+
+              const created = await ghFetch(`https://api.github.com/repos/${targetRepo}/issues`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ title, body }),
+              });
+              console.log(`Opened upstream reminder issue: ${created.html_url}`);
+            })().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '

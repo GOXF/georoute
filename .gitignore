@@ -1,0 +1,64 @@
+# macOS
+.DS_Store
+
+# IDE
+.kiro
+.vscode
+.idea
+
+# Agent task notes and worktrees (local only)
+.agents
+.worktrees
+
+# Dependencies
+node_modules
+
+# Test coverage
+coverage
+# Playwright output (npm run test:e2e)
+test-results
+playwright-report
+
+# Build output
+dist
+./build
+web-ext-artifacts
+.test-profile/
+
+# Generated at release time by scripts/generate-update-manifest.sh and
+# published to the gh-pages branch — not source, never read from the repo.
+update.json
+
+# Packaged extension
+*.zip
+
+# Logs
+*.log
+npm-debug.log*
+
+# Environment variables (keep .env.example)
+.env
+.env.local
+
+# Temporary files
+*.tmp
+*.temp
+.cache
+
+# Personal notes
+.instructions
+
+# Signing material / secrets (never commit private keys or profiles)
+*.p12
+*.cer
+*.mobileprovision
+*.provisionprofile
+*.p8
+
+assets/Proton_Assets/*
+
+
+# Chrome Web Store signing: packed CRX output and any key material.
+# The verified-upload private key lives outside the repo; never commit one.
+*.crx
+*.pem

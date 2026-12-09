@@ -1,0 +1,14 @@
+# Vulnerabilities reviewed and accepted, read by OSV-Scanner and by OpenSSF
+# Scorecard's Vulnerabilities check. Every entry needs a reason and an expiry:
+# when ignoreUntil passes, the advisory reappears and must be re-reviewed.
+# OSV-Scanner reads only the osv-scanner.toml next to each lockfile, so this
+# file covers package-lock.json and cdk/osv-scanner.toml covers cdk/.
+# No accepted advisories at the moment (2026-12-05). The minimatch entry
+# (GHSA-g3hv-75wg-m249) went once every copy here was 3.x or 11.0.9, outside its
+# >=7.0.0 <11.0.1 range; the deepmerge entry (GHSA-gcqx-w48m-w2h4) went when
+# GitHub withdrew that advisory on 2026-11-16. Add new entries in this form:
+#
+# [[IgnoredVulns]]
+# id = "GHSA-xxxx-xxxx-xxxx"
+# ignoreUntil = YYYY-MM-DD
+# reason = """What it is, why it isn't reachable here, and when to drop it."""

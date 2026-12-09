@@ -1,0 +1,4110 @@
+/* ───────────────────────────────────────────────────────────────────────────
+   Design tokens
+   ─────────────────────────────────────────────────────────────────────────
+   Theming is a pure token swap. Component rules below reference var(--...)
+   and never hardcode color values. To re-theme a component, change the
+   token; to add a new theme variant, override the tokens in a new block.
+   ────────────────────────────────────────────────────────────────────── */
+
+:root {
+  /* Brand. --brand is the logo green. It is too light for text or for a fill
+     under white text in light mode (2.55:1 as text on --bg, white on it
+     2.78:1), so components use the role tokens below, never --brand itself.
+     --brand-strong (#2e7d32) is the WCAG AA green: white on it is 5.13:1 and it
+     is 4.70:1 as text on --bg. It fills everything under white text in both
+     themes, and the toggle-on track; light mode also uses it for brand text and
+     focus rings. Dark mode keeps --brand for text and rings (5.10:1 on --bg).
+     The iOS app keeps #4caf50 by default and switches only under Increase
+     Contrast; the two differing is accepted for now (docs/MAINTENANCE.md,
+     "Popup accessibility"). */
+  --brand: #4caf50;
+  --brand-hover: #45a049;
+  --brand-strong: #2e7d32;
+  --brand-strong-hover: #1b5e20; /* darker on hover: white on it is 7.87:1 */
+  --brand-text: var(--brand-strong);
+  --brand-text-hover: #1b5e20;
+  --focus-ring: var(--brand-strong);
+  /* Favorite star: 4.24:1 on --surface. Dark mode keeps #f5a623. */
+  --accent: #b26a00;
+
+  /* Neutral secondary button (medium emphasis) — grey, so brand green stays
+     reserved for the single primary action. Theme-variant (dark overrides
+     below); text/fill keep WCAG-AA contrast on both themes. */
+  --btn-secondary: #e8e8e8;
+  --btn-secondary-hover: #dcdcdc;
+  --btn-secondary-text: #444444;
+
+  /* Surfaces (light defaults) */
+  --bg: #f5f5f5;
+  --surface: #ffffff;
+  --surface-alt: #f5f5f5; /* sub-cards, tooltips, vpn-sync-status */
+  --surface-hover: #f5f5f5; /* neutral hover background */
+  --badge-bg: #e0e0e0;
+
+  /* Text */
+  --text: #333;
+  --text-muted: #666;
+  /* Footer links, ⓘ and ✕: #999 was 2.61:1 on --bg; #666 is 5.27:1. */
+  --text-subtle: #666;
+  --text-faint: #aaa;
+  --text-strong: #2c3e50; /* h1, h2, h3 brand-styled headings */
+  --text-on-brand: #ffffff;
+
+  /* Borders */
+  --border: #e0e0e0;
+  /* Text-field edges and the toggle-off track need 3:1 (WCAG 1.4.11):
+     #8a8a8a is 3.17:1 on --bg and 3.45:1 on --surface. */
+  --border-input: #8a8a8a;
+  --border-subtle: #f0f0f0;
+
+  /* Form controls */
+  --toggle-off: #8a8a8a;
+
+  /* Status — danger (red) */
+  --danger: #d32f2f;
+  /* Danger as 12 px text (error captions): 4.57:1 on --bg. */
+  --danger-text: #d32f2f;
+  --danger-bg: #fdecea;
+  --danger-bg-text: #b71c1c;
+
+  /* Status — warning (amber) */
+  --warn-bg: #fff3cd;
+  --warn-text: #856404;
+  --warn-border: #ffeaa7;
+
+  /* Status — info (blue) */
+  --info-bg: #e3f2fd;
+  --info-text: #1565c0;
+  --info-border: #90caf9;
+
+  /* Setting disclaimer (amber-tan, theme-invariant) */
+  --disclaimer-bg: #faf8f1;
+  --disclaimer-border: #e0c060;
+  --disclaimer-text: #666;
+  --disclaimer-strong: #8a6a10;
+  --disclaimer-unsupported-bg: #f5f5f5;
+  --disclaimer-unsupported-border: #bbb;
+  --disclaimer-unsupported-text: #888;
+  --disclaimer-unsupported-strong: #555;
+
+  /* Effects */
+  --shadow-pop: 0 4px 12px rgba(0, 0, 0, 0.12);
+  --shadow-results: 0 -2px 8px rgba(0, 0, 0, 0.1);
+  --scrim: rgba(0, 0, 0, 0.8);
+  --hover-tint-on-light: rgba(0, 0, 0, 0.1); /* hover scrim over light surfaces */
+  --hover-tint-on-brand: rgba(255, 255, 255, 0.25); /* hover scrim over brand bg */
+}
+
+/* Dark theme tokens — applied via system preference. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #2b2a33;
+    --surface: #23222b;
+    --surface-alt: #2b2a33;
+    --surface-hover: #3b3a41;
+    /* A visible chip fill (the secondary-button grey), not --surface. */
+    --badge-bg: #3b3a41;
+
+    --btn-secondary: #3b3a41;
+    --btn-secondary-hover: #45444c;
+    --btn-secondary-text: #fbfbfe;
+
+    --text: #fbfbfe;
+    /* Secondary text, a tier below --text as #666 is in light mode: 7.31:1 on
+       --surface, 6.58:1 on --bg, 5.22:1 on chips and hover fills (#3b3a41). */
+    --text-muted: #b0b0b9;
+    --text-strong: #fbfbfe;
+    --text-subtle: #999;
+    --brand-text: var(--brand);
+    --brand-text-hover: var(--brand-hover);
+    --focus-ring: var(--brand);
+    --accent: #f5a623;
+    --toggle-off: #ccc;
+
+    --border: #393941;
+    /* 3.09:1 on --surface, the 3:1 a text-field edge needs. */
+    --border-input: #6e6d78;
+    --border-subtle: #393941;
+
+    --danger: #ef5350;
+    /* --danger is 4.07:1 on the dark --bg; this is 5.93:1. */
+    --danger-text: #f28b82;
+    --danger-bg: #b71c1c;
+    --danger-bg-text: #fdecea;
+
+    --warn-bg: #856404;
+    --warn-text: #fff3cd;
+    --warn-border: #856404;
+
+    --info-bg: #0b3b5f;
+    --info-text: #7fa5cf;
+    --info-border: #0b3b5f;
+  }
+}
+
+/* Explicit light theme override (wins over system dark preference). */
+body.theme-light {
+  --bg: #f5f5f5;
+  --surface: #ffffff;
+  --surface-alt: #f5f5f5;
+  --surface-hover: #f5f5f5;
+  --badge-bg: #e0e0e0;
+  --btn-secondary: #e8e8e8;
+  --btn-secondary-hover: #dcdcdc;
+  --btn-secondary-text: #444444;
+  --text: #333;
+  --text-muted: #666;
+  --text-strong: #2c3e50;
+  --text-subtle: #666;
+  --brand-text: var(--brand-strong);
+  --brand-text-hover: #1b5e20;
+  --focus-ring: var(--brand-strong);
+  --accent: #b26a00;
+  --toggle-off: #8a8a8a;
+  --border: #e0e0e0;
+  --border-input: #8a8a8a;
+  --border-subtle: #f0f0f0;
+  --danger: #d32f2f;
+  /* Danger as 12 px text (error captions): 4.57:1 on --bg. */
+  --danger-text: #d32f2f;
+  --danger-bg: #fdecea;
+  --danger-bg-text: #b71c1c;
+  --warn-bg: #fff3cd;
+  --warn-text: #856404;
+  --warn-border: #ffeaa7;
+  --info-bg: #e3f2fd;
+  --info-text: #1565c0;
+  --info-border: #90caf9;
+}
+
+/* Explicit dark theme override (wins over system light preference). */
+body.theme-dark {
+  --bg: #2b2a33;
+  --surface: #23222b;
+  --surface-alt: #2b2a33;
+  --surface-hover: #3b3a41;
+  --badge-bg: #3b3a41;
+  --btn-secondary: #3b3a41;
+  --btn-secondary-hover: #45444c;
+  --btn-secondary-text: #fbfbfe;
+  --text: #fbfbfe;
+  --text-muted: #b0b0b9;
+  --text-strong: #fbfbfe;
+  --text-subtle: #999;
+  --brand-text: var(--brand);
+  --brand-text-hover: var(--brand-hover);
+  --focus-ring: var(--brand);
+  --accent: #f5a623;
+  --toggle-off: #ccc;
+  --border: #393941;
+  --border-input: #6e6d78;
+  --border-subtle: #393941;
+  --danger: #ef5350;
+  --danger-text: #f28b82;
+  --danger-bg: #b71c1c;
+  --danger-bg-text: #fdecea;
+  --warn-bg: #856404;
+  --warn-text: #fff3cd;
+  --warn-border: #856404;
+  --info-bg: #0b3b5f;
+  --info-text: #7fa5cf;
+  --info-border: #0b3b5f;
+}
+
+/* Windows Contrast Themes (forced colors): focus rings take the system's
+   Highlight. After the theme blocks so it wins over all of them. */
+@media (forced-colors: active) {
+  :root,
+  body,
+  body.theme-light,
+  body.theme-dark {
+    --focus-ring: Highlight;
+  }
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   Base
+   ────────────────────────────────────────────────────────────────────── */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  font-size: 14px;
+  color: var(--text);
+  width: 350px;
+  min-width: 350px;
+  min-height: 400px;
+  max-height: 600px;
+  overflow: hidden;
+  background: var(--bg);
+  opacity: 0;
+  transition: opacity 0.1s;
+}
+
+body.loaded {
+  opacity: 1;
+}
+
+.popup-container {
+  padding: 16px;
+  height: 100%;
+  max-height: 600px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+input {
+  background-color: var(--surface);
+  color: var(--text);
+}
+
+/* Read by screen readers, never shown. Not `display: none` or `hidden`, which
+   would also hide it from assistive technology. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   Header
+   ────────────────────────────────────────────────────────────────────── */
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.header-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.header-icon {
+  width: 24px;
+  height: 24px;
+}
+
+.header h1 {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+/* Right-hand header group: status badge + settings gear, kept adjacent so the
+   header's space-between still pushes the pair to the trailing edge. */
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Settings gear. Sized as a real navigation target rather than reusing
+   .info-icon's zero padding — that's fine for an inline ⓘ beside a label, but
+   this is a primary destination and needs a proper hit area. */
+.header-gear {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 50%;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    color 0.2s,
+    background 0.2s;
+}
+
+.header-gear svg {
+  display: block;
+  width: 17px;
+  height: 17px;
+}
+
+.header-gear:hover {
+  color: var(--text);
+  background: var(--surface-hover);
+}
+
+.header-gear:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Current-view state. Load-bearing, not decoration: while the Settings view is
+   open NO tab in the bar below is current, so without a clear indicator here the
+   popup reads as "nothing selected" rather than "you are in Settings".
+   Same `aria-current` mechanism as .nav-tab, so all four triggers share one
+   source of state.
+
+   Uses --brand-strong for the fill, like every other fill under white: white
+   on it is 5.13:1 (white on --brand is 2.78:1, below the 3:1 WCAG 1.4.11
+   minimum for non-text contrast). */
+.header-gear[aria-current] {
+  color: var(--text-on-brand);
+  background: var(--brand-strong);
+}
+
+/* Already current, so hover doesn't need to signal anything further — holding the
+   colour avoids a pointless flicker and keeps the contrast ratio above. */
+.header-gear[aria-current]:hover {
+  color: var(--text-on-brand);
+  background: var(--brand-strong);
+}
+
+.status-badge {
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 500;
+  background: var(--badge-bg);
+  color: var(--text-muted);
+}
+
+.status-badge.enabled {
+  background: var(--brand-strong);
+  color: var(--text-on-brand);
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   Tab navigation
+   ────────────────────────────────────────────────────────────────────── */
+
+.tab-navigation[hidden] {
+  display: none;
+}
+.tab-navigation {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  border-bottom: 2px solid var(--border);
+}
+
+/* Three tabs share the 350px popup, so the original comfortable padding and
+   font-size stand. Settings deliberately isn't a tab — it's a gear in the header
+   (see .header-gear) — which is what keeps this row at three roomy labels.
+   `min-width: 0` + nowrap + ellipsis are kept as translation insurance: a long
+   locale (German "Einstellungen"-length words) truncates rather than wrapping the
+   row or pushing it wider than the popup. */
+.nav-tab {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 16px;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-muted);
+  cursor: pointer;
+  /* Enumerated rather than `all`: `all` animates every future property added to
+     this rule, including layout ones, which is both a perf trap and a source of
+     surprising motion. */
+  transition:
+    color 0.2s,
+    background 0.2s,
+    border-bottom-color 0.2s;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Keyboard focus indicator. Without this, keyboard users get only the UA default
+   ring, which is easy to lose against the surface colours in dark theme. Scoped
+   to :focus-visible so it doesn't fire on mouse clicks. */
+.nav-tab:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+  border-radius: 4px;
+}
+
+.nav-tab:hover {
+  color: var(--text);
+  background: var(--surface-hover);
+  /* Keep the baseline underline visible under the hovered tab — without this
+     the hover background (== page bg in light theme) paints over it and it
+     reads as white. The .active brand underline below still wins on the
+     active tab (equal specificity, later rule). */
+  border-bottom-color: var(--text-subtle);
+}
+
+/* Current-view state. Driven by `aria-current` rather than a separate `.active`
+   class so one attribute carries both the visual state and the accessible state —
+   they can't drift out of sync, and there's nothing extra for JS to remember. */
+.nav-tab[aria-current] {
+  color: var(--brand-text);
+  border-bottom-color: var(--brand-text);
+}
+
+/* Tab Content */
+.tab-content {
+  animation: fadeIn 0.2s;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   Toggle sections
+   ────────────────────────────────────────────────────────────────────── */
+
+.toggle-section,
+.webrtc-section {
+  background: var(--surface);
+  padding: 12px;
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+
+/* Toggles grouped in one card: the card carries the surface and corners,
+   each row keeps its own 12px padding, and a line divides the rows. */
+.toggle-group {
+  background: var(--surface);
+  border-radius: 8px;
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+.toggle-group > .toggle-section,
+.toggle-group > .webrtc-section {
+  background: none;
+  border-radius: 0;
+  margin-bottom: 0;
+}
+/* An inset separator, as in iOS grouped lists: it starts at the label's
+   leading edge (the row's 12px padding) and runs to the card's trailing edge. */
+.toggle-group > * + * {
+  position: relative;
+}
+.toggle-group > * + *::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 12px;
+  right: 0;
+  height: 1px;
+  background: var(--border-subtle);
+  pointer-events: none;
+}
+
+.toggle-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+}
+
+.toggle-wrapper {
+  position: relative;
+  display: block;
+  width: 44px;
+  height: 24px;
+}
+
+.toggle-wrapper input[type="checkbox"] {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.toggle-slider {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: var(--toggle-off);
+  border-radius: 24px;
+  transition: 0.3s;
+}
+
+.toggle-slider:before {
+  content: "";
+  position: absolute;
+  height: 18px;
+  width: 18px;
+  left: 3px;
+  bottom: 3px;
+  background-color: #ffffff;
+  border-radius: 50%;
+  transition: 0.3s;
+}
+
+input[type="checkbox"]:checked + .toggle-slider {
+  background-color: var(--brand-strong);
+}
+
+input[type="checkbox"]:checked + .toggle-slider:before {
+  transform: translateX(20px);
+}
+
+/* The checkbox itself is 0×0, so the ring goes on the track it drives. */
+.toggle-wrapper input:focus-visible + .toggle-slider {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Forced colors replace the track's and knob's backgrounds with Canvas, which
+   would erase the on/off state. Draw them in system colours instead: an
+   outlined track with a CanvasText knob when off, a Highlight track when on. */
+@media (forced-colors: active) {
+  .toggle-slider {
+    forced-color-adjust: none;
+    background-color: Canvas;
+    border: 1px solid CanvasText;
+  }
+
+  .toggle-slider:before {
+    left: 2px;
+    bottom: 2px;
+    background-color: CanvasText;
+  }
+
+  input[type="checkbox"]:checked + .toggle-slider {
+    background-color: Highlight;
+    border-color: Highlight;
+  }
+
+  input[type="checkbox"]:checked + .toggle-slider:before {
+    background-color: HighlightText;
+  }
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   Current location
+   ────────────────────────────────────────────────────────────────────── */
+
+.section-divider {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 4px 0 12px;
+}
+
+.section-heading {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--brand-text);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 8px;
+}
+
+/* The same look on a real heading (SITE RULES): no UA margins or size. */
+h2.section-heading,
+h3.section-heading {
+  margin: 0 0 8px;
+}
+
+.current-location {
+  background: var(--surface);
+  padding: 12px;
+  border-radius: 8px;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.location-icon {
+  font-size: 24px;
+}
+
+.location-info {
+  flex: 1;
+}
+
+.location-name {
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+
+.location-coords {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* Clear Location Button.
+   Same flex-centered 22×22 geometry as .star-favorite-btn so the two buttons
+   sit at identical baselines inside the .current-location row. */
+.clear-location-btn {
+  background: none;
+  border: none;
+  color: var(--text-subtle);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+  border-radius: 4px;
+  transition:
+    color 0.2s,
+    background 0.2s;
+  flex-shrink: 0;
+}
+
+.clear-location-btn .clear-icon {
+  display: block;
+}
+
+.clear-location-btn:hover {
+  color: var(--danger);
+  background: var(--surface-hover);
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   VPN sync
+   ────────────────────────────────────────────────────────────────────── */
+
+.vpn-sync-toggle {
+  background: var(--surface);
+  padding: 12px;
+  border-radius: 8px;
+  margin-bottom: 12px;
+  position: relative;
+}
+
+/* The location and Sync with VPN share one card. Each keeps its 12px
+   padding; an inset line (from the text's leading edge to the card's
+   trailing edge, as in iOS grouped lists) divides them. */
+.location-group {
+  background: var(--surface);
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+.location-group > .current-location,
+.location-group > .vpn-sync-toggle {
+  background: none;
+  border-radius: 0;
+  margin-bottom: 0;
+}
+.location-group > .vpn-sync-toggle::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 12px;
+  right: 0;
+  height: 1px;
+  background: var(--border-subtle);
+  pointer-events: none;
+}
+
+/* Info tooltip */
+.label-with-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.info-icon {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 14px;
+  color: var(--text-subtle);
+  cursor: pointer;
+  line-height: 1;
+  user-select: none;
+}
+
+.info-tooltip {
+  display: none;
+  margin-top: 8px;
+  padding: 8px 10px;
+  background: var(--surface-alt);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+  border-radius: 6px;
+}
+
+.info-tooltip.visible {
+  display: block;
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   Location input mode tabs
+   ────────────────────────────────────────────────────────────────────── */
+
+.input-mode-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.tab-button {
+  flex: 1;
+  padding: 10px;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.tab-button:hover {
+  border-color: var(--brand-text);
+  color: var(--brand-text);
+}
+
+.tab-button.active {
+  background: var(--brand-strong);
+  border-color: var(--brand-strong);
+  color: var(--text-on-brand);
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   Location picker / search
+   ────────────────────────────────────────────────────────────────────── */
+
+.location-picker {
+  margin-bottom: 12px;
+  position: relative;
+}
+
+#locationSearch {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--border-input);
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+#locationSearch:focus {
+  outline: none;
+  border-color: var(--focus-ring);
+}
+
+.search-results {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  right: 0;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-input);
+  border-radius: 8px;
+  margin-bottom: 4px;
+  max-height: 200px;
+  overflow-y: auto;
+  z-index: 10;
+  box-shadow: var(--shadow-results);
+}
+
+/* A <button> (keyboard-reachable), styled as the row it replaced. */
+.search-result {
+  display: block;
+  width: 100%;
+  padding: 10px;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--border-subtle);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.search-result:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.search-result:last-child {
+  border-bottom: none;
+}
+
+.search-result:hover {
+  background: var(--surface-hover);
+}
+
+.result-name {
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+
+.result-coords {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.no-results {
+  padding: 10px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.loading {
+  padding: 10px;
+  text-align: center;
+  color: var(--brand-text);
+  font-style: italic;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--border);
+  border-top-color: var(--brand-text);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   Manual coordinates
+   ────────────────────────────────────────────────────────────────────── */
+
+.manual-coords {
+  background: var(--surface);
+  padding: 12px;
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+
+.manual-coords input {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--border-input);
+  border-radius: 4px;
+  margin-bottom: 8px;
+  font-size: 14px;
+  background-color: var(--surface-alt);
+  color: var(--text);
+}
+
+.manual-coords input:focus {
+  outline: none;
+  border-color: var(--focus-ring);
+}
+
+.coords-paste-hint {
+  margin: 0 0 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.coords-paste-hint.error {
+  color: var(--danger);
+}
+
+.manual-coords button {
+  width: 100%;
+  padding: 10px;
+  background: var(--brand-strong);
+  color: var(--text-on-brand);
+  border: none;
+  border-radius: 4px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.3s;
+}
+
+.manual-coords button:hover {
+  background: var(--brand-strong-hover);
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   VPN sync panel
+   ────────────────────────────────────────────────────────────────────── */
+
+.vpn-sync-panel {
+  background: var(--surface);
+  padding: 12px;
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+
+.vpn-sync-description {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+  line-height: 1.4;
+}
+
+.vpn-sync-status {
+  background: var(--surface-alt);
+  padding: 10px;
+  border-radius: 6px;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+
+.vpn-sync-ip {
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.vpn-sync-region {
+  font-weight: 500;
+  color: var(--text);
+}
+
+.vpn-sync-error {
+  background: var(--danger-bg);
+  color: var(--danger-bg-text);
+  padding: 10px;
+  border-radius: 6px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.vpn-sync-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.vpn-sync-btn,
+.vpn-resync-btn {
+  flex: 1;
+  padding: 10px;
+  border: none;
+  border-radius: 4px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.3s;
+  background: var(--brand-strong);
+  color: var(--text-on-brand);
+}
+
+.vpn-sync-btn:hover,
+.vpn-resync-btn:hover {
+  background: var(--brand-strong-hover);
+}
+
+.vpn-sync-btn:disabled,
+.vpn-resync-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.vpn-sync-btn.loading,
+.vpn-resync-btn.loading {
+  position: relative;
+  color: transparent;
+}
+
+.vpn-sync-btn.loading::after,
+.vpn-resync-btn.loading::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border: 2px solid var(--border);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   Status messages (warning, info)
+   ────────────────────────────────────────────────────────────────────── */
+
+.warning {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  padding: 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  border: 1px solid var(--warn-border);
+  margin-bottom: 12px;
+}
+
+.info-notice {
+  background: var(--info-bg);
+  color: var(--info-text);
+  padding: 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  border: 1px solid var(--info-border);
+  margin-bottom: 12px;
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   Test & support links
+   ────────────────────────────────────────────────────────────────────── */
+
+.test-links {
+  text-align: center;
+  padding: 12px 0;
+  font-size: 12px;
+  color: var(--text-faint);
+}
+
+.test-links-label {
+  margin-bottom: 6px;
+  font-weight: 400;
+  color: var(--text-faint);
+}
+
+.test-link {
+  color: var(--brand-text);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.test-link:hover {
+  color: var(--brand-text-hover);
+  text-decoration: underline;
+}
+
+.test-links-separator {
+  margin: 0 8px;
+  color: var(--border-input);
+}
+
+.support-link {
+  text-align: center;
+  padding: 8px 0 4px 0;
+  font-size: 11px;
+}
+
+.help-link {
+  color: var(--text-subtle);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.help-link:hover {
+  color: var(--brand-text);
+}
+
+/* Ecosystem cross-link: same typography as the support links, but its own
+   row with a hairline divider so it reads as a distinct category (links out
+   to the wider GeoSpoof app ecosystem rather than in-product help). */
+.ecosystem-link {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+  text-align: center;
+  font-size: 11px;
+}
+
+.ecosystem-link .help-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ecosystem-link-glyph {
+  flex: none;
+  margin-top: -1px;
+}
+
+/* "Ad" disclosure appended to the Proton VPN cross-link: a small info glyph
+   plus a micro-caps label. "Ad" (localized) is the FTC's preferred plain-
+   English term — clearer to the average consumer than "affiliate". Muted so it
+   reads as an honest marker, not a loud promotional badge. */
+.ecosystem-link-tag {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 9px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-subtle);
+}
+
+.ecosystem-link-tag-icon {
+  flex: none;
+  width: 10px;
+  height: 10px;
+}
+
+.coffee-link {
+  color: var(--text-muted);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.coffee-link:hover {
+  color: var(--brand-text);
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   Modal dialogs (onboarding, review prompt): native <dialog> opened with
+   showModal(), so it sits in the top layer over a ::backdrop. The card is
+   .onboarding-content; the <dialog> box itself is only a transparent frame.
+   No `display` on the bare element: that would override the closed state.
+   ────────────────────────────────────────────────────────────────────── */
+
+.modal-dialog {
+  margin: auto;
+  padding: 0;
+  border: none;
+  background: transparent;
+  /* The UA gives a dialog CanvasText; the card's text uses the theme. */
+  color: var(--text);
+  width: calc(100% - 40px);
+  max-width: 320px;
+}
+
+/* Without these, scrolling inside the dialog or over the backdrop scrolls the
+   popup behind it (modern-web-guidance `dialog`). */
+.modal-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+.modal-dialog::backdrop {
+  /* ::backdrop inherits custom properties only in newer engines (Safari 17.4,
+     Chrome 122), so keep the scrim's value as the fallback. */
+  background: var(--scrim, rgba(0, 0, 0, 0.8));
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.onboarding-content {
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 24px;
+  max-width: 320px;
+  width: 100%;
+}
+
+.onboarding-content h1 {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text-strong);
+  margin-bottom: 20px;
+  text-align: center;
+}
+
+.onboarding-steps {
+  margin-bottom: 24px;
+}
+
+.onboarding-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.onboarding-step:last-child {
+  margin-bottom: 0;
+}
+
+.step-number {
+  background: var(--brand-strong);
+  color: var(--text-on-brand);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.step-text {
+  flex: 1;
+  padding-top: 4px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.step-text strong {
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+.onboarding-button {
+  width: 100%;
+  padding: 12px;
+  background: var(--brand-strong);
+  color: var(--text-on-brand);
+  border: none;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.3s;
+}
+
+.onboarding-button:hover {
+  background: var(--brand-strong-hover);
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   "Love GeoSpoof?" review modal
+   ────────────────────────────────────────────────────────────────────── */
+
+.review-modal-text {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text);
+  margin-bottom: 14px;
+  text-align: center;
+}
+
+.review-modal-cta {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+  box-sizing: border-box;
+  margin-top: 4px;
+}
+
+.review-modal-dismiss {
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px;
+  background: transparent;
+  color: var(--text-subtle);
+  border: none;
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.review-modal-dismiss:hover {
+  color: var(--text-strong);
+}
+
+/* The footer's "Love GeoSpoof?" opens the review prompt, so it's a <button>
+   drawn like the footer links beside it. */
+button.help-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   Status section (logs / debug)
+   ────────────────────────────────────────────────────────────────────── */
+
+.status-section {
+  background: var(--surface);
+  padding: 12px;
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+
+.status-section h3 {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-strong);
+  margin-bottom: 12px;
+}
+
+.status-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.status-item:last-child {
+  border-bottom: none;
+}
+
+.status-label {
+  font-weight: 500;
+  color: var(--text-muted);
+  flex-shrink: 0;
+  margin-right: 12px;
+}
+
+.status-value {
+  text-align: right;
+  color: var(--text);
+  font-size: 13px;
+  word-break: break-word;
+}
+
+.status-error {
+  color: var(--danger);
+  font-size: 13px;
+  padding: 8px;
+  text-align: center;
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   Details view
+   ────────────────────────────────────────────────────────────────────── */
+
+.detail-section {
+  background: var(--surface);
+  padding: 12px 16px;
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+
+.detail-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.detail-value {
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.5;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+
+/* When the Overridden APIs value is rendered as collapsible groups (iOS-style)
+   rather than a flat text block, drop the pre-wrap so block children lay out
+   normally. */
+.detail-value.api-groups {
+  white-space: normal;
+}
+
+/* Location / Timezone / WebRTC values rendered as structured label+value rows
+   (mirrors the native iOS Details screen) rather than a flat text block. */
+.detail-value.detail-rows {
+  white-space: normal;
+}
+
+.detail-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0;
+}
+
+.detail-row + .detail-row {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.detail-row-label {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.detail-row-value {
+  text-align: right;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  word-break: break-word;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* Status line for WebRTC protection: green when active, muted when not. */
+.detail-status {
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.detail-status.active {
+  color: var(--brand-text);
+}
+
+/* Small caption under a section (fallback timezone note, WebRTC warning). */
+.detail-note {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+/* Summary line above the groups: "Key Overrides" + a short description of the
+   totals, mirroring the native Details screen header. */
+.api-overview {
+  margin-bottom: 10px;
+}
+
+.api-overview-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 2px;
+}
+
+/* One collapsible group per surface (Geolocation, Date & Time, …). */
+.api-group + .api-group {
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* Clickable group header: rotating chevron, title, and a count chip that
+   reuses the badge surface (peer of .scope-list-count). */
+.api-group-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 0;
+  background: none;
+  border: none;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.api-group-chevron {
+  flex-shrink: 0;
+  font-size: 9px;
+  color: var(--text-muted);
+  transition: transform 0.2s;
+}
+
+.api-group-toggle[aria-expanded="true"] .api-group-chevron {
+  transform: rotate(90deg);
+}
+
+.api-group-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.api-group-count {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--badge-bg);
+  border-radius: 10px;
+  padding: 1px 8px;
+  min-width: 20px;
+  text-align: center;
+}
+
+/* Expanded list of API signatures: monospace, selectable, slightly inset to
+   align under the chevron. */
+.api-group-list {
+  padding: 0 0 8px 17px;
+}
+
+.api-group-item {
+  position: relative;
+  padding-left: 12px;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--text-muted);
+  word-break: break-word;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* Bullet marker rendered via ::before so wrapped lines stay hanging-indented
+   under the text rather than the bullet. */
+.api-group-item::before {
+  content: "•";
+  position: absolute;
+  left: 0;
+  color: var(--text-subtle);
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   Settings screen
+   Three headed groups of 44–48 px rows, each followed by at most one caption
+   (an iOS grouped-list footer). Value rows put a native <select> over the
+   whole row; settings-rows.ts mirrors its value into the row.
+   ────────────────────────────────────────────────────────────────────── */
+/* Several of these set `display`, which would beat the UA's `[hidden]`. */
+#settingsView [hidden] {
+  display: none !important;
+}
+.settings-content {
+  color: var(--text);
+}
+/* A group: heading, cards, captions. 16 px between groups and between two
+   cards in one group. */
+.settings-group {
+  margin-bottom: 16px;
+}
+.settings-group > .toggle-group {
+  margin-bottom: 0;
+}
+.settings-captions + .toggle-group {
+  margin-top: 16px;
+}
+.settings-content .toggle-label {
+  font-size: 14px;
+  line-height: 20px;
+}
+/* The Advanced card only ever shows one row, and the row before the visible
+   one can be hidden, so it draws no separators. */
+#settingsAdvancedCard > *::before {
+  display: none;
+}
+
+/* A row with a value: the label at the leading edge, the value and its
+   up-down chevron at the trailing edge. 44 px with one line. */
+.value-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 12px;
+  min-height: 44px;
+  padding: 12px;
+  font-size: 14px;
+  line-height: 20px;
+  cursor: pointer;
+}
+.value-row-label {
+  min-width: 0;
+  color: var(--text);
+}
+.value-row-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  max-width: 60%;
+  min-width: 0;
+  color: var(--text-muted);
+  text-align: right;
+}
+.value-row-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.value-row-chevron {
+  flex: none;
+  width: 9px;
+  height: 14px;
+}
+/* The native select, invisible, over the whole row: a click or tap anywhere
+   on the row opens its menu, and it keeps the keyboard behavior. */
+.value-row > select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  font-size: 14px;
+  cursor: pointer;
+  appearance: none;
+}
+/* The card clips its children, so the ring is drawn inside the row. */
+.value-row:has(> select:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+.row-lock {
+  display: none;
+  font-size: 12px;
+  line-height: 1;
+}
+
+/* A dependent row (Meters, Language tag, Verbosity Level):
+   indented 12 px under the row it belongs to, and its separator starts at its
+   own text's leading edge. */
+.dependent-row > .value-row,
+.dependent-row > .field-row {
+  padding-left: 24px;
+}
+.toggle-group > .dependent-row::before {
+  left: 24px;
+}
+
+/* A value row that opens a screen (Randomize location): a role="button" div
+   with a › in place of the up-down chevron. */
+.value-row[role="button"]:focus {
+  outline: none;
+}
+.value-row[role="button"]:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+/* A checkmark list row (Randomize location → Distance): the label, then a ✓
+   on the chosen one. A native radio, invisible, carries the state and the
+   arrow keys. --brand-hover passes 3:1 on --surface in both themes. */
+.check-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 12px;
+  min-height: 44px;
+  padding: 12px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text);
+  cursor: pointer;
+}
+.check-row > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  appearance: none;
+}
+.check-row-label {
+  min-width: 0;
+}
+.check-row-mark {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--brand-text);
+  visibility: hidden;
+}
+.check-row:has(> input:checked) .check-row-mark {
+  visibility: visible;
+}
+.check-row:has(> input:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+/* The Randomize location screen: its two groups, then its one caption. */
+#randomizeScreen .settings-group {
+  margin-bottom: 0;
+}
+#randomizeScreen .settings-group + .settings-group {
+  margin-top: 16px;
+}
+#randomizeScreen .settings-caption {
+  margin-bottom: 8px;
+}
+/* Long cadence names ("Cada sesión del navegador") wrap rather than clip. */
+#randomizeNewPointCard .value-row-text {
+  white-space: normal;
+}
+
+/* A row with an inline field: numeric meters, or a language tag. */
+.field-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 12px;
+  min-height: 44px;
+  padding: 12px;
+  font-size: 14px;
+  line-height: 20px;
+}
+.field-row-label {
+  min-width: 0;
+  color: var(--text);
+}
+.settings-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.settings-field input {
+  width: 84px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--border-input);
+  border-radius: 6px;
+  background: var(--surface-alt);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  text-align: right;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.settings-field input::-webkit-inner-spin-button,
+.settings-field input::-webkit-outer-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+.settings-field input.settings-field-tag {
+  width: 96px;
+  text-align: left;
+}
+.settings-field input:focus {
+  outline: none;
+  border-color: var(--focus-ring);
+  box-shadow: 0 0 0 1px var(--focus-ring);
+}
+/* An invalid custom value: the field is outlined and its hint becomes the
+   card's caption until the value is valid. */
+.settings-field input.invalid {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 1px var(--danger);
+}
+.settings-field button {
+  height: 28px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 6px;
+  background: var(--btn-secondary);
+  color: var(--btn-secondary-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.settings-field button:hover {
+  background: var(--btn-secondary-hover);
+}
+.settings-field button:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* The card's caption: under the card, at the rows' text edge, muted, 12 px.
+   --text-muted passes 4.5:1 on --bg in both themes. */
+.settings-caption {
+  margin: 8px 12px 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-muted);
+}
+/* Body colour and an underline: brand green text is 2.78:1 on white. */
+.settings-caption a {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+/* The Engine-level flag, inline and selectable. */
+.settings-caption code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  white-space: nowrap;
+  user-select: all;
+}
+.settings-caption.is-error {
+  color: var(--danger-text);
+}
+/* The Engine-level note's dismiss ×, floated so the text wraps around it. */
+#debuggerBannerHelpClose {
+  float: right;
+  width: 24px;
+  height: 24px;
+  margin: -4px -6px 0 8px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  font-size: 16px;
+  line-height: 24px;
+  cursor: pointer;
+}
+#debuggerBannerHelpClose:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+  border-radius: 4px;
+}
+
+/* Locked (Safari on iOS without Pro): as the Sites tab's locked row — faint
+   label, the enforced value, 🔒 in place of the chevron or a dimmed switch. */
+.value-row.is-locked,
+.value-row.is-locked > select,
+.toggle-section.is-locked .toggle-label {
+  cursor: not-allowed;
+}
+.value-row.is-locked .value-row-label,
+.value-row.is-locked .value-row-value,
+.toggle-section.is-locked .label-with-info > span:first-child {
+  color: var(--text-faint);
+}
+.value-row.is-locked .value-row-chevron {
+  display: none;
+}
+.value-row.is-locked .row-lock {
+  display: inline;
+}
+.toggle-section.is-locked .toggle-wrapper {
+  opacity: 0.55;
+}
+/* The one Pro note, under the WHAT SITES SEE heading. */
+.settings-pro-note {
+  margin: 0 12px 8px;
+  line-height: 18px;
+}
+
+/* The footer: one centred line outside the cards. */
+.settings-footer {
+  margin: 4px 0;
+  text-align: center;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-muted);
+}
+.settings-footer-sep {
+  margin: 0 6px;
+}
+.version-label {
+  color: var(--text-muted);
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   Favorites — Star button
+   ────────────────────────────────────────────────────────────────────── */
+
+.star-favorite-btn {
+  background: none;
+  border: none;
+  color: var(--text-subtle);
+  /* Match clear-location-btn's centering box so the two buttons sit at
+     identical baselines inside the .current-location row. */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+  border-radius: 4px;
+  transition:
+    color 0.2s,
+    background 0.2s;
+  flex-shrink: 0;
+}
+
+.star-favorite-btn .star-icon {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  transition: fill 0.2s;
+}
+
+.star-favorite-btn:hover {
+  color: var(--accent);
+  background: var(--surface-hover);
+}
+
+.star-favorite-btn.saved {
+  color: var(--accent);
+}
+
+.star-favorite-btn.saved .star-icon {
+  fill: currentColor;
+}
+
+.star-favorite-btn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Capacity message */
+.favorites-capacity-msg {
+  font-size: 11px;
+  color: var(--danger);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   Favorites — Chip row
+   ────────────────────────────────────────────────────────────────────── */
+
+.favorites-chip-wrapper {
+  position: relative;
+  margin-bottom: 8px;
+}
+
+.favorites-chip-wrapper::before,
+.favorites-chip-wrapper::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 20px;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.favorites-chip-wrapper::before {
+  left: 0;
+  background: linear-gradient(to right, var(--bg), transparent);
+}
+
+.favorites-chip-wrapper::after {
+  right: 0;
+  background: linear-gradient(to left, var(--bg), transparent);
+}
+
+.favorites-chip-wrapper.fade-left::before {
+  opacity: 1;
+}
+
+.favorites-chip-wrapper.fade-right::after {
+  opacity: 1;
+}
+
+.favorites-chip-row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  /* Top/bottom/left padding ≥ outline-width (2px) + outline-offset (2px)
+     so the chip's :focus-visible ring isn't clipped by overflow-y: hidden
+     (matters on Safari, which auto-focuses the first chip on popup open). */
+  padding: 4px 20px 4px 4px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.favorites-chip-row::-webkit-scrollbar {
+  display: none;
+}
+
+/* Suppress hover animations while scrolling */
+.favorites-chip-row.is-scrolling .chip-menu-btn {
+  opacity: 0 !important;
+  max-width: 0 !important;
+  padding: 0 !important;
+  transition: none !important;
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   Favorites — Individual chip
+   ────────────────────────────────────────────────────────────────────── */
+
+.favorite-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    color 0.2s;
+  position: relative;
+}
+
+.favorite-chip:hover,
+.favorite-chip:focus-within {
+  border-color: var(--focus-ring);
+}
+
+/* The chip's button draws its ring around the whole pill. */
+.favorite-chip:has(> .chip-label:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.favorite-chip.active {
+  background: var(--brand-strong);
+  border-color: var(--brand-strong);
+  color: var(--text-on-brand);
+}
+
+/* The chip's main button (sets the location), drawn as plain text in the pill. */
+.chip-label {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: inherit;
+}
+.chip-label:focus-visible {
+  outline: none;
+}
+
+/* Chip menu button (⋯) */
+.chip-menu-btn {
+  background: none;
+  border: none;
+  color: inherit;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+  border-radius: 4px;
+  flex-shrink: 0;
+  letter-spacing: 0.5px;
+  /* Hidden at rest: zero width + invisible */
+  opacity: 0;
+  max-width: 0;
+  overflow: hidden;
+  transition:
+    opacity 0.2s ease,
+    max-width 0.2s ease,
+    padding 0.2s ease;
+}
+
+.favorite-chip:hover .chip-menu-btn,
+.favorite-chip:focus-within .chip-menu-btn {
+  opacity: 1;
+  max-width: 28px;
+  padding: 0 3px;
+  transition-delay: 0.3s;
+}
+
+.chip-menu-btn:hover {
+  background: var(--hover-tint-on-light);
+}
+/* Stay visible while its menu is open: focus is in the menu then, so the chip
+   no longer matches :focus-within. */
+.favorite-chip .chip-menu-btn[aria-expanded="true"] {
+  opacity: 1;
+  max-width: 28px;
+  padding: 0 3px;
+  transition-delay: 0s;
+}
+.chip-menu-btn:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 0;
+}
+
+.favorite-chip.active .chip-menu-btn:hover {
+  background: var(--hover-tint-on-brand);
+}
+
+/* Chip dropdown menu */
+.chip-dropdown {
+  position: fixed;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--shadow-pop);
+  z-index: 1000;
+  min-width: 110px;
+  overflow: hidden;
+}
+
+.chip-dropdown-item {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  background: none;
+  border: none;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.15s;
+  white-space: nowrap;
+}
+
+.chip-dropdown-item:hover {
+  background: var(--surface-hover);
+}
+.chip-dropdown-item:focus-visible {
+  background: var(--surface-hover);
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.chip-dropdown-item.danger {
+  color: var(--danger);
+}
+
+.chip-dropdown-item.danger:hover {
+  background: var(--danger-bg);
+  color: var(--danger-bg-text);
+}
+.chip-dropdown-item.danger:focus-visible {
+  background: var(--danger-bg);
+  color: var(--danger-bg-text);
+}
+
+/* Chip rename input.
+   Scoped under .favorite-chip so specificity (0,2,0) beats the generic
+   `input` rule (0,0,1) and any future themed input overrides, keeping the
+   input transparent so the chip's own background shows through. */
+.favorite-chip .chip-rename-input {
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 500;
+  color: inherit;
+  padding: 0;
+  min-width: 4px;
+  max-width: 160px;
+}
+
+.favorite-chip.active .chip-rename-input {
+  color: var(--text-on-brand);
+}
+
+/* Chip confirm button */
+.chip-confirm-btn {
+  background: none;
+  border: none;
+  color: inherit;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 3px;
+  border-radius: 4px;
+  opacity: 0.7;
+  flex-shrink: 0;
+  transition:
+    opacity 0.15s,
+    background 0.15s;
+}
+
+.chip-confirm-btn:hover {
+  opacity: 1;
+  background: var(--hover-tint-on-light);
+}
+
+.favorite-chip.active .chip-confirm-btn:hover {
+  background: var(--hover-tint-on-brand);
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   Touch / Firefox-Android: full-page popup
+   ────────────────────────────────────────────────────────────────────── */
+
+@media (hover: none) and (pointer: coarse) {
+  body {
+    width: 100%;
+    max-width: 100%;
+    min-width: 350px;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .popup-container {
+    max-width: 500px;
+    max-height: none;
+    margin: 0 auto;
+    padding-bottom: 40vh; /* breathing room so the keyboard doesn't cover the input */
+  }
+
+  /* No hover on touch, so the ⋯ menu button always shows, at reduced opacity.
+     It's the only visible way to Rename and Delete there, so 0.7 keeps it at
+     3:1 non-text contrast on every chip: 4.94:1 plain light, 8.13:1 plain dark,
+     3.38:1 on the active --brand-strong chip (0.45 measured 2.28:1 there). */
+  .chip-menu-btn {
+    opacity: 0.7;
+    max-width: 28px;
+    padding: 0 3px;
+    transition: none;
+  }
+
+  .favorite-chip:hover .chip-menu-btn,
+  .favorite-chip:focus-within .chip-menu-btn {
+    transition-delay: 0s;
+  }
+
+  /* Keep the button visible during scroll on touch */
+  .favorites-chip-row.is-scrolling .chip-menu-btn {
+    opacity: 0.7 !important;
+    max-width: 28px !important;
+    padding: 0 3px !important;
+  }
+
+  /* 44 px targets (HIG). Every site row is already 44 px with one line and
+     64 px with two. */
+  .scope-mode-btn,
+  .back-row,
+  .site-card-btn {
+    min-height: 44px;
+  }
+
+  /* A list row's ✕ keeps its glyph box (about 26 × 18 px), and a
+     pseudo-element gives it a 44 × 44 hit area. */
+  .scope-site-remove {
+    position: relative;
+  }
+
+  .scope-site-remove::before {
+    content: "";
+    position: absolute;
+    inset: -13px -9px;
+  }
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   Filters tab — scope mode selector + site-list manager
+   ────────────────────────────────────────────────────────────────────── */
+
+.scope-mode-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.scope-mode-btn {
+  flex: 1;
+  padding: 10px 6px;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.scope-mode-btn:hover {
+  border-color: var(--brand-text);
+  color: var(--brand-text);
+}
+
+.scope-mode-btn.active {
+  background: var(--brand-strong);
+  border-color: var(--brand-strong);
+  color: var(--text-on-brand);
+}
+
+.scope-mode-desc {
+  font-size: 13px;
+  color: var(--text-muted);
+  /* 16 px between sections: the mode, then the list. */
+  margin-bottom: 16px;
+  line-height: 1.4;
+}
+
+/* Pro-lock note + disabled controls (non-Pro iOS users). The feature
+   enforcement lives in the background; this just makes the gated inputs read
+   as unavailable and explains why. */
+.pro-lock-note {
+  font-size: 13px;
+  color: var(--brand-text);
+  margin-bottom: 12px;
+  line-height: 1.4;
+}
+
+.scope-mode-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Keep the hover affordance from firing on locked mode buttons. */
+.scope-mode-btn:disabled:hover {
+  border-color: var(--border);
+  color: var(--text-muted);
+}
+
+/* The list's section heading and its count (main's look). */
+.scope-list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.scope-list-header .section-heading {
+  margin: 0;
+}
+.scope-list-count {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--badge-bg);
+  border-radius: 10px;
+  padding: 1px 8px;
+  min-width: 20px;
+  text-align: center;
+}
+
+.scope-add-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.scope-add-row input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--border-input);
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.scope-add-row input:focus {
+  outline: none;
+  border-color: var(--focus-ring);
+}
+
+.scope-add-row button {
+  flex-shrink: 0;
+  height: 36px;
+  padding: 0 14px;
+  background: var(--brand-strong);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--text-on-brand);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.3s;
+}
+
+.scope-add-row button:hover {
+  background: var(--brand-strong-hover);
+}
+
+/* The field's Add is secondary (K1); the green action adds this site. */
+#scopeAddButton {
+  min-width: 64px;
+  background: var(--btn-secondary);
+  color: var(--btn-secondary-text);
+}
+
+#scopeAddButton:hover:not(:disabled) {
+  background: var(--btn-secondary-hover);
+}
+
+.scope-inline-msg {
+  color: var(--danger);
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+
+/* Supported-syntax disclosure: a collapsible reference for the pattern
+   language. Mirrors the .advanced-toggle / .advanced-content accordion idiom
+   (surface card, rotating chevron) using a native <details> so it's keyboard-
+   and screen-reader-accessible with no extra JS. */
+.scope-syntax {
+  margin-bottom: 8px;
+}
+
+.scope-syntax-summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  background: var(--surface);
+  color: var(--text-muted);
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  /* Remove the native disclosure triangle (Firefox); we render our own chevron. */
+  list-style: none;
+  transition: color 0.2s;
+}
+
+/* Remove the native disclosure triangle (WebKit/Blink). */
+.scope-syntax-summary::-webkit-details-marker {
+  display: none;
+}
+
+.scope-syntax-summary:hover {
+  color: var(--text);
+}
+
+.scope-syntax-chevron {
+  display: inline-block;
+  font-size: 10px;
+  transition: transform 0.2s;
+}
+
+.scope-syntax[open] .scope-syntax-chevron {
+  transform: rotate(90deg);
+}
+
+.scope-syntax-body {
+  background: var(--surface);
+  border-radius: 0 0 8px 8px;
+  padding: 4px 12px 12px;
+  margin-top: -4px;
+}
+
+.scope-syntax-list {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.scope-syntax-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.scope-syntax-row dt {
+  margin: 0;
+}
+
+.scope-syntax-row dd {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.scope-syntax-row code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  color: var(--text);
+  background: var(--badge-bg);
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
+.scope-syntax-note {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: var(--text-subtle);
+  line-height: 1.5;
+}
+
+.scope-syntax-reference {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--brand-text);
+  text-decoration: none;
+}
+
+.scope-syntax-reference:hover {
+  text-decoration: underline;
+}
+
+.scope-empty {
+  color: var(--text-subtle);
+  font-size: 13px;
+  text-align: center;
+  padding: 20px 12px;
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+}
+
+/* Single contained card holding the listed sites as divided rows, mirroring
+   the .detail-section card surface and the .status-item divider idiom. */
+.scope-list {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow-y: auto;
+  max-height: 240px;
+}
+
+/* Collapse the container when it has no rows so the empty-state card is the
+   only thing shown (the empty indicator is rendered as a sibling). */
+.scope-list:empty {
+  display: none;
+}
+
+/* 43 px, the height the rows had with their letter badge (H-5). */
+.scope-site-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  transition: background 0.15s;
+}
+
+.scope-site-row:last-child {
+  border-bottom: none;
+}
+
+.scope-site-row:hover {
+  background: var(--surface-hover);
+}
+
+/* The decorative letter badge (main's look): first letter on a colour from
+   the site's name. */
+.scope-site-icon {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1;
+  user-select: none;
+}
+
+.scope-site-domain {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.scope-site-remove {
+  flex-shrink: 0;
+  background: none;
+  border: none;
+  color: var(--text-subtle);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+  transition:
+    color 0.2s,
+    background 0.2s;
+}
+
+.scope-site-remove:hover {
+  color: var(--danger);
+  background: var(--surface-hover);
+}
+
+/* Keyboard focus rings, consistent with the favorite chips' ring. */
+.scope-mode-btn:focus-visible,
+.scope-add-row input:focus-visible,
+.scope-add-row button:focus-visible,
+.scope-site-remove:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   Filters screens (design H): the root's rows, each screen's back row,
+   title and caption, the green "＋ Add <site>" action, and the site row the
+   Per-site locations screen (and the This site card) use.
+   ────────────────────────────────────────────────────────────────────── */
+
+/* Several of these set `display`, which would beat the UA's `[hidden]`. */
+.filters-screen[hidden],
+.filters-screen [hidden] {
+  display: none !important;
+}
+
+/* "‹ Filters": names the screen it returns to. */
+.back-row {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--brand-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* Keeps the space after "‹", which a flex item would otherwise trim. */
+.back-row > [aria-hidden="true"] {
+  white-space: pre;
+}
+
+.back-row:hover {
+  color: var(--brand-text-hover);
+}
+
+/* Takes focus from script when its screen opens, to be read out. */
+/* A sub-screen's nav bar (HIG): the back row at the leading edge and the
+   title centred over the screen. Two equal side columns keep it centred. When
+   the back label doesn't fit beside the title it collapses to its ‹, as iOS
+   shortens a long back title (fitNavBar); its accessible name stays whole.
+   44 px tall, 12 px above the content. */
+.nav-bar {
+  display: grid;
+  grid-template-columns: minmax(44px, 1fr) auto minmax(44px, 1fr);
+  align-items: center;
+  column-gap: 8px;
+  min-height: 44px;
+  margin-bottom: 12px;
+}
+.nav-bar .back-row {
+  justify-self: start;
+  max-width: 100%;
+  min-width: 0;
+  height: 44px;
+  white-space: nowrap;
+}
+.nav-bar .back-row > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Collapsed: the label is read, not shown (as .visually-hidden). */
+.nav-bar .back-row.compact > span:last-child {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.nav-bar .view-title {
+  grid-column: 2;
+  height: auto;
+  margin: 0;
+  text-align: center;
+}
+
+.view-title {
+  height: 24px;
+  margin: 0 0 12px;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 24px;
+  color: var(--text-strong);
+}
+
+.view-title:focus {
+  outline: none;
+}
+
+/* The one-line description under a screen's title. */
+.view-caption {
+  margin-bottom: 12px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-muted);
+}
+
+/* "＋ Add twitch.tv" / "＋ Set a location for a site": the screen's one green action. */
+.primary-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 36px;
+  margin-bottom: 8px;
+  padding: 0 14px;
+  background: var(--brand-strong);
+  border: none;
+  border-radius: 8px;
+  color: var(--text-on-brand);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.3s;
+}
+
+.primary-add > :not(.primary-add-plus) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.primary-add:hover:not(:disabled) {
+  background: var(--brand-strong-hover);
+}
+
+.primary-add:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.primary-add-plus {
+  flex: none;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* "✓ twitch.tv · Listed", in place of "＋ Add <site>". */
+.scope-site-status {
+  height: 20px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.scope-site-status:focus {
+  outline: none;
+}
+
+/* The help follows the list. */
+.scope-list + .scope-syntax {
+  margin-top: 8px;
+}
+
+/* In the editor the help sits right under the Sites field, inside the card. */
+.site-location-syntax {
+  margin: 4px 0 8px;
+}
+.site-location-syntax .scope-syntax-summary {
+  padding: 6px 0;
+}
+
+/* The root's two rows that open a screen, in one card: site rows (below)
+   divided by a thin line. A hidden list row (All sites) leaves no line. */
+.site-card.site-row-group {
+  margin-bottom: 0;
+}
+/* An inset separator, as in iOS grouped lists: it starts at the text's
+   leading edge (the row's 12px padding) and runs to the card's trailing edge. */
+.site-row-group > :not([hidden]) ~ :not([hidden]) {
+  position: relative;
+}
+.site-row-group > :not([hidden]) ~ :not([hidden])::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 12px;
+  right: 0;
+  height: 1px;
+  background: var(--border-subtle);
+  pointer-events: none;
+}
+/* The site row (direction.md 4.2): the site at the left, the value and its ›
+   at the right of the same line, the source or a mark under the site. 44 px
+   with one line, 64 px with two. */
+.site-row {
+  display: block;
+  padding: 12px;
+}
+
+.site-row[role="button"] {
+  cursor: pointer;
+}
+
+/* A site row with a letter badge: the badge, then the text beside it. */
+.site-row.with-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.site-row-body {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Stacked (refitSiteRow, when the site and the value don't share a line):
+   the site on line 1; the value, then "· source" on line 2, or the source on
+   line 3 when it doesn't fit; the › centred at the right. 16 px of the body
+   keep the text clear of the ›; the row's padding is unchanged. */
+.site-row.stacked {
+  position: relative;
+}
+.site-row.stacked .site-row-body {
+  padding-right: 16px;
+}
+.site-row.stacked .site-row-line {
+  display: contents;
+}
+.site-row.stacked .site-row-host {
+  display: block;
+}
+.site-row.stacked .site-row-trail {
+  display: inline;
+  margin-left: 0;
+  text-align: left;
+}
+.site-row.stacked .site-row-chev {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  margin-left: 0;
+}
+.site-row.stacked .site-row-sub {
+  display: inline-block;
+  margin-top: 0;
+}
+.site-row.stacked .site-row-sub::before {
+  content: "· ";
+}
+.site-row.stacked.sub-below .site-row-sub {
+  display: block;
+  margin-top: 2px;
+}
+.site-row.stacked.sub-below .site-row-sub::before {
+  content: none;
+}
+/* The 22 px badge would make a one-line 44 px row 46; it overhangs its 20 px
+   line by 1 px each way instead. */
+.site-row.with-badge > .scope-site-icon {
+  margin-block: -1px;
+}
+
+.site-row[role="button"]:hover {
+  background: var(--surface-hover);
+}
+
+/* Site and value side by side when both fit. Otherwise the value takes the
+   next line, still at the trailing edge, and its › goes with it. */
+.site-row-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 12px;
+  row-gap: 2px;
+}
+
+.site-row-host {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--text-strong);
+  overflow-wrap: anywhere;
+}
+
+/* A value too long for one line wraps right-aligned, and the no-break space
+   keeps the › after its last word. */
+.site-row-trail {
+  margin-left: auto;
+  text-align: right;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* line-height: 1 keeps the 18 px glyph inside the 20 px line. */
+.site-row-chev {
+  margin-left: 4px;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--text-muted);
+}
+
+.site-row-sub {
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-muted);
+}
+
+/* A mark ("⚠ Not used · Off in Filters"): .scope-site-meta.warning's colour
+   and weight, not the .warning banner. */
+/* The root rows' count ("2"): muted, as a value that isn't a place. */
+.site-row-value.count {
+  color: var(--text-muted);
+}
+/* An empty Allowlist: "⚠ Empty · Off on every site", the marks' colour. */
+.site-row-value.warn {
+  color: var(--warn-text);
+  font-size: 13px;
+  font-weight: 500;
+}
+/* Locked (Safari without Pro): still a Tab stop, described by the Pro note,
+   but inert, with 🔒 in place of the ›. */
+.site-row[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+.site-row[aria-disabled="true"]:hover {
+  background: none;
+}
+.site-row[aria-disabled="true"] .site-row-host,
+.site-row[aria-disabled="true"] .site-row-value {
+  color: var(--text-faint);
+}
+.site-row[aria-disabled="true"] .site-row-chev {
+  font-size: 13px;
+}
+.site-row-sub.warn {
+  color: var(--warn-text);
+  font-weight: 500;
+}
+
+/* The Per-site locations list: .scope-list's box, rows divided by a line. */
+.site-row-list > [role="listitem"] + [role="listitem"] {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.site-row-list ~ .scope-inline-msg,
+.site-row-list ~ .site-location-hint {
+  margin-top: 8px;
+}
+
+/* The This site card (direction.md 4.2 design B): one site row in a box.
+   The row and the action area carry their own padding, so a hovered row
+   fills the card. */
+.site-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0;
+  margin-bottom: 16px;
+  overflow: hidden;
+}
+
+/* At most one reason, then at most one button, then the reload hint or the
+   error. Not rendered when empty. */
+.site-card-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 12px 12px;
+}
+
+.site-card-actions[hidden] {
+  display: none;
+}
+
+.site-card-reason {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-muted);
+}
+
+.site-card-actions .site-location-hint,
+.site-card-actions .scope-inline-msg {
+  margin: 0;
+}
+
+/* Filters' full-width secondary button: a filter action, grey because it
+   also turns into its own undo ("Remove from Allowlist"). 36 px from its
+   padding and line height; no min-height here, so the touch block's 44 px
+   (earlier in this file) isn't overridden. */
+.site-card-btn {
+  width: 100%;
+  padding: 8px 14px;
+  background: var(--btn-secondary);
+  border: none;
+  border-radius: 8px;
+  color: var(--btn-secondary-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.site-card-btn:hover {
+  background: var(--btn-secondary-hover);
+}
+
+.site-card-btn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.back-row:focus-visible,
+.primary-add:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Inset, so the card's and the list's clipping doesn't cut it off. */
+.site-row:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+/* The This site card's row, in every state: a box 12 px inside the card,
+   the button's column (.site-card-actions' 12 px sides) and radius (8 px),
+   with 12 px around its text. Hover, press and the focus ring fill that box;
+   a plain row (Off, Not set) has the same box and no highlight. */
+#thisSiteRow > .site-row {
+  margin: 12px 12px 0;
+  padding: 12px;
+  border-radius: 8px;
+}
+#thisSiteRow > .site-row[role="button"]:active {
+  background: var(--surface-hover);
+}
+/* 12 px between the row and the button: the card's padding above the row. */
+#thisSiteRow + .site-card-actions {
+  padding-top: 12px;
+}
+/* With no action area, the card ends 12 px below the row. */
+#thisSiteRow:has(+ .site-card-actions[hidden]) > .site-row {
+  margin-bottom: 12px;
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   Per-site locations: the Main-tab line (only when one applies), the
+   Per-site locations screen, the editor screen, and its search results. Optional and
+   secondary, so low emphasis throughout. State is always spelled out in text,
+   never colour alone.
+   ────────────────────────────────────────────────────────────────────── */
+
+/* Several of these elements carry class rules that set `display`, which would
+   otherwise beat the UA's `[hidden] { display: none }`. */
+.site-location-line[hidden],
+.site-location-line [hidden],
+.site-location-editor[hidden],
+.site-location-editor [hidden] {
+  display: none !important;
+}
+
+/* Main tab: one quiet line tucked under the location card. No card chrome and
+   no heading; it qualifies what the card says for this tab. */
+.site-location-line {
+  margin: -4px 0 12px;
+  padding: 0 12px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.site-location-line-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+}
+
+.site-location-line-status {
+  overflow-wrap: anywhere;
+}
+
+.site-location-line-actions {
+  display: inline-flex;
+  gap: 10px;
+}
+
+.site-location-line .site-location-link {
+  margin-left: 0;
+  font-weight: 500;
+}
+
+.site-location-line .site-location-hint,
+.site-location-line .scope-inline-msg {
+  margin: 2px 0 0;
+}
+
+.site-location-cancel {
+  height: 36px;
+  padding: 0 12px;
+  background: var(--btn-secondary);
+  border: none;
+  border-radius: 8px;
+  color: var(--btn-secondary-text);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.3s;
+}
+
+.site-location-cancel:hover {
+  background: var(--btn-secondary-hover);
+}
+
+.site-location-editor button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Save is off until the editor has a site and a place (S6, H-7). */
+.site-location-editor .site-location-save:disabled {
+  opacity: 0.4;
+}
+
+/* Short in-context hints (Filters, VPN, reload): plain muted text, no box. */
+.site-location-hint {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+/* The reload hints take focus from script only (after the button that showed
+   them hides itself), to be read out. They aren't controls, so no ring. */
+.site-location-hint[tabindex="-1"]:focus {
+  outline: none;
+}
+
+/* Keep editor hints from running into the explanation line above them. */
+.site-location-editor .site-location-hint {
+  margin-top: 4px;
+}
+
+/* In the editor the link follows its sentence after a plain space; a margin
+   would indent it when it wraps onto its own line. */
+.site-location-editor .site-location-link {
+  margin-left: 0;
+}
+
+/* Text-style button for inline follow-ups ("Edit", "Use main location",
+   "Add to allowlist", "Edit that one"). */
+.site-location-link {
+  margin-left: 4px;
+  padding: 0;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* The editor card, on its own screen under the title. */
+.site-location-editor {
+  margin-top: 0;
+  padding: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.site-location-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-top: 6px;
+}
+
+.site-location-label:first-child {
+  margin-top: 0;
+}
+
+.site-location-editor input[type="text"] {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--border-input);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.site-location-editor input[type="text"][aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+/* Inline (not floating) results list; each result is a real button. */
+.site-location-results {
+  display: flex;
+  flex-direction: column;
+  max-height: 160px;
+  overflow-y: auto;
+  border-radius: 8px;
+}
+
+.site-location-results:empty {
+  display: none;
+}
+
+.site-location-result {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  background: var(--surface);
+  border: none;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.site-location-result:last-child {
+  border-bottom: none;
+}
+
+.site-location-result:hover {
+  background: var(--surface-hover);
+}
+
+.site-location-result .result-name {
+  margin-bottom: 2px;
+}
+
+.site-location-results .no-results,
+.site-location-results .loading {
+  font-size: 12px;
+  padding: 8px;
+}
+
+/* Favorites as suggestions under the Location field (S6). The heading and
+   the list keep the editor's 4 px gap between them. */
+.favorite-suggestions-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.favorite-suggestions-head {
+  height: 20px;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 10px 2px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.favorite-suggestions {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.favorite-suggestion {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 10px;
+  background: var(--surface);
+  border: none;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.favorite-suggestion:last-child {
+  border-bottom: none;
+}
+
+.favorite-suggestion:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.favorite-suggestion-name {
+  font-size: 13px;
+  line-height: 15px;
+  font-weight: 500;
+}
+
+.favorite-suggestion-sub {
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--text-muted);
+}
+
+/* The chosen place: a token inside a field-shaped box, where the search field was. */
+.token-field {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 4px 6px;
+  border: 1px solid var(--border-input);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+/* With no place chosen, the token's live region is empty and the summary has
+   nothing to say. Neither may add an editor gap (H-7). The live region stays
+   rendered, out of the flex flow, so it still speaks when a token arrives. */
+.site-location-chosen:empty {
+  position: absolute;
+}
+
+.site-location-explain:empty {
+  display: none;
+}
+
+.site-location-explain {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.site-location-error {
+  color: var(--danger);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.site-location-editor-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* "Remove location", on its own line under Save and Cancel. */
+.site-location-remove {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 6px 0;
+  background: none;
+  border: none;
+  color: var(--danger);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.site-location-remove:hover:not([aria-disabled="true"]) {
+  text-decoration: underline;
+}
+
+.site-location-remove[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.site-location-save {
+  flex: 1;
+  height: 36px;
+  padding: 0 12px;
+  background: var(--brand-strong);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--text-on-brand);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.site-location-save:hover:not(:disabled) {
+  background: var(--brand-strong-hover);
+}
+
+.site-location-link:focus-visible,
+.site-location-result:focus-visible,
+.site-location-save:focus-visible,
+.site-location-cancel:focus-visible,
+.site-location-remove:focus-visible,
+.site-location-editor input:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Inside the clipped favorites box, so the ring is drawn inside the row. */
+.favorite-suggestion:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   Site groups and the shared add control (Filters and the per-site editor):
+   the field's suggestions and site group picker, entry meta lines, chips, and
+   the status line. A problem is spelled out in text with a ⚠ sign, never colour
+   alone.
+   ────────────────────────────────────────────────────────────────────── */
+
+.entry-listbox[hidden],
+.entry-picker-attribution[hidden],
+.site-groups-status[hidden],
+.scope-syntax-row[hidden] {
+  display: none !important;
+}
+
+.scope-add-row input:disabled,
+.scope-add-row button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* The suggestions hang under the whole row, input and Add (A-2). In Filters
+   the row and its error share a box, so they hang below the error too. */
+.entry-add-field {
+  position: relative;
+  margin-bottom: 8px;
+}
+
+.entry-add-field > .scope-add-row {
+  margin-bottom: 0;
+}
+
+.entry-add-field > .scope-inline-msg {
+  margin: 6px 0 0;
+}
+
+.entry-input-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.entry-input-wrap input {
+  width: 100%;
+}
+
+.entry-picker {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+}
+
+/* Seven 40 px rows (three readings, three groups, Browse) fit unscrolled. */
+.entry-listbox {
+  max-height: 282px;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--shadow-pop);
+}
+
+/* With the v2fly credit showing, the two read as one box. */
+.entry-picker:has(> .entry-picker-attribution:not([hidden])) > .entry-listbox {
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+}
+
+.entry-listbox-heading {
+  position: sticky;
+  top: 0;
+  padding: 6px 10px 4px;
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.entry-option {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 10px 6px 7px;
+  border-left: 3px solid transparent;
+  color: var(--text);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.entry-option:hover {
+  background: var(--surface-hover);
+}
+
+/* The active option: a tinted row plus an edge bar, so it isn't colour alone. */
+.entry-option.active {
+  background: var(--surface-hover);
+  border-left-color: var(--brand-text);
+}
+
+/* A suggestion (K1): a title over a muted line saying what it covers. */
+.entry-option.entry-suggestion {
+  justify-content: center;
+  min-height: 40px;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.entry-suggestion-title,
+.entry-suggestion-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.entry-suggestion-title {
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--text);
+}
+
+.entry-suggestion-meta {
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--text-muted);
+}
+
+/* "Browse all site groups…": a muted footer row under a divider. */
+.entry-option.entry-suggestion-browse {
+  justify-content: center;
+  min-height: 40px;
+  padding-top: 0;
+  padding-bottom: 0;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+}
+
+.entry-option-label,
+.entry-option-secondary {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.entry-option-secondary {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.entry-listbox-empty {
+  padding: 8px 10px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* The picker's footer. #666 on #f5f5f5 is 5.3:1. */
+.entry-picker-attribution {
+  padding: 6px 10px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 0 0 8px 8px;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+/* Rows for exact addresses, site groups and links: the name, then a muted
+   meta line ("964 sites"). */
+.scope-site-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.scope-site-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* #856404 on white is 5.9:1 (5.1:1 on the hover tint). Coloured text only:
+   the reset drops the global .warning banner box (fill, border, padding). */
+.scope-site-meta.warning {
+  color: var(--warn-text);
+  font-weight: 500;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  margin: 0;
+  font-size: 12px;
+}
+
+/* The per-site editor's sites. --btn-secondary, not --badge-bg: #666 on
+   #e8e8e8 is 4.69:1. */
+.entry-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.entry-chips:empty {
+  display: none;
+}
+
+.entry-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  padding: 3px 3px 3px 10px;
+  background: var(--btn-secondary);
+  border-radius: 12px;
+  color: var(--text);
+  font-size: 12px;
+}
+
+.entry-chip-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.entry-chip-meta {
+  margin-left: 4px;
+  color: var(--text-muted);
+}
+
+/* On the chip, the warning colour would fall under 4.5:1; the ⚠ sign and the
+   weight carry it. */
+.entry-chip-meta.warning {
+  color: var(--text);
+  font-weight: 600;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  margin: 0 0 0 4px;
+  font-size: inherit;
+}
+
+.entry-chip-remove {
+  flex-shrink: 0;
+  padding: 2px 6px;
+  background: none;
+  border: none;
+  border-radius: 10px;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.entry-chip-remove:hover:not(:disabled) {
+  color: var(--danger);
+  background: var(--surface-hover);
+}
+
+/* The editor's suggestions hang from this row (.entry-picker is absolute),
+   so it must be their containing block, as .entry-add-field is in Filters. */
+.entry-add-row {
+  position: relative;
+  display: flex;
+  gap: 8px;
+}
+
+.entry-add-button {
+  flex-shrink: 0;
+  height: 36px;
+  padding: 0 12px;
+  background: var(--btn-secondary);
+  border: none;
+  border-radius: 8px;
+  color: var(--btn-secondary-text);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.entry-add-button:hover:not(:disabled) {
+  background: var(--btn-secondary-hover);
+}
+
+/* "Site group lists from Nov 4, 2026 · Update now". */
+.site-groups-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.site-groups-status .site-location-link {
+  margin-left: 0;
+}
+
+.site-groups-status .site-location-link[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.entry-chip-remove:focus-visible,
+.entry-add-button:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* ── Reduced motion ────────────────────────────────────────────────────────
+   Honour the OS "reduce motion" setting. The popup's motion is all short
+   transitions and a tab-content fade, none of which carry meaning — so for users
+   who ask for less movement (vestibular disorders, migraine triggers, or simple
+   preference) it can all be dropped with no loss of information. WCAG 2.3.3.
+
+   Deliberately near-zero rather than `none`: keeping a 0.01ms duration means any
+   `transitionend` / `animationend` listener still fires, so nothing that waits on
+   a completion event can hang. Applied globally rather than per-component so new
+   components inherit the behaviour instead of each needing to remember it. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+
+/* ───────────────────────────────────────────────────────────────────────────
+   Split-Tunnel Proxy Routing & Cross-Signal Consistency Audit (GeoRoute)
+   Pure token-based rules — works in both light and dark themes.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+.proxy-live-banner {
+  margin-top: 8px;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.proxy-live-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.proxy-live-title {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--brand-text);
+}
+
+.proxy-live-route {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-strong);
+  word-break: break-word;
+}
+
+.proxy-live-place {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.proxy-status-pill {
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  margin-bottom: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.proxy-status-pill.is-ok {
+  border-color: var(--brand-strong);
+  background: var(--surface);
+}
+
+.proxy-status-pill.is-warn {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  border-color: var(--warn-border);
+}
+
+.proxy-status-line {
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.proxy-status-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 3px;
+}
+
+.proxy-form-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.proxy-field-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.proxy-text-input,
+.proxy-picker-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 9px;
+  font-size: 12px;
+  border: 1px solid var(--border-input);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.proxy-secret-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.proxy-secret-row .proxy-text-input {
+  flex: 1;
+}
+
+.proxy-form-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.proxy-form-actions button {
+  flex: 1;
+}
+
+.proxy-feedback {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 4px;
+  word-break: break-word;
+}
+
+.proxy-nodes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.proxy-nodes-empty {
+  padding: 12px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.proxy-node-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.proxy-node-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.proxy-node-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-strong);
+  word-break: break-word;
+}
+
+.proxy-node-meta {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.proxy-node-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+}
+
+.proxy-tag {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.proxy-tag.is-ok {
+  background: var(--brand-strong);
+  color: var(--text-on-brand);
+}
+
+.proxy-tag.is-warn {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  border: 1px solid var(--warn-border);
+}
+
+.proxy-tag.is-info {
+  background: var(--info-bg);
+  color: var(--info-text);
+  border: 1px solid var(--info-border);
+}
+
+.proxy-mini-btn {
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 500;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--btn-secondary);
+  color: var(--btn-secondary-text);
+  cursor: pointer;
+}
+
+.proxy-mini-btn:hover:not(:disabled) {
+  background: var(--btn-secondary-hover);
+}
+
+.proxy-mini-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.proxy-mini-btn.is-danger {
+  background: var(--danger-bg);
+  color: var(--danger-bg-text);
+  border-color: var(--danger);
+}
+
+.proxy-node-picker {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.proxy-picker-results {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.proxy-picker-item {
+  text-align: left;
+  padding: 5px 8px;
+  font-size: 11px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  background: var(--surface-alt);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.proxy-picker-item:hover {
+  background: var(--surface-hover);
+}
+
+.consistency-summary {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 8px;
+  border-radius: 8px;
+  margin-bottom: 8px;
+}
+
+.consistency-summary.is-ok {
+  background: var(--surface-alt);
+  color: var(--brand-text);
+}
+
+.consistency-summary.is-warn {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  border: 1px solid var(--warn-border);
+}
+
+.consistency-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.consistency-row {
+  padding: 7px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-alt);
+}
+
+.consistency-row.is-warn {
+  background: var(--warn-bg);
+  border-color: var(--warn-border);
+}
+
+.consistency-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.consistency-row-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.consistency-row.is-warn .consistency-row-title {
+  color: var(--warn-text);
+}
+
+.consistency-row-detail {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+  word-break: break-word;
+}
+
+.consistency-row.is-warn .consistency-row-detail {
+  color: var(--warn-text);
+}

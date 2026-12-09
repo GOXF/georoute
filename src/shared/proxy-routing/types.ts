@@ -158,7 +158,7 @@ export interface ResolvedProxyRoute {
   proxyGroup: string;
   rule: string;
   rulePayload: string;
-  source: "observed" | "rule" | "global" | "direct-mode" | "lan";
+  source: "observed" | "rule" | "global" | "direct-mode" | "lan" | "standby";
 }
 
 /** Dynamic route override returned to `resolveSiteSettings` for one URL. */

@@ -7,7 +7,7 @@ This single-file, **zero-dependency** Node.js script (`mihomo-bridge.mjs`) is st
 1. **Exact Local RuleSet Pre-Matching** — reads your local Mihomo / Clash `ruleset/*.yaml` files (`classical` and `domain` behaviors) so every tab's exit node is known *before* its first `<script>` executes.
 2. **Automatic Per-Node Exit-IP Probing** — discovers the true public exit IP, city, coordinates, and IANA timezone of every proxy node (helpful if you have many unnamed US/CA/AU or IEPL/IX transit nodes).
 
-> **Security & Transparency Note:** We deliberately do **not** ship `.cmd`, `.vbs`, or binary wrapper scripts. `mihomo-bridge.mjs` is one plain, auditable JavaScript file with zero external packages that you can read line-by-line before running explicitly with `node`.
+> **Transparency Note:** `mihomo-bridge.mjs` is one plain, auditable, zero-dependency JavaScript file. It stays cleanly idle with zero errors when Clash / Mihomo is closed and automatically re-detects your runtime YAML if Clash Verge restarts or changes profiles. Optional Windows convenience launchers (`start-bridge-windows.cmd` and `install-windows-autostart.ps1`) are also open-sourced here so you can inspect them and choose whether to use them.
 
 ---
 
@@ -41,6 +41,18 @@ Requires Node.js 18+ (no `npm install` needed):
 ```bash
 node companion/mihomo-bridge.mjs
 ```
+
+**Optional Windows helpers (all plain text & auditable):**
+
+- **Quick console launch:** double-click [`start-bridge-windows.cmd`](./start-bridge-windows.cmd).
+- **Zero-window permanent background logon autostart (recommended for daily full-power use):**
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File .\companion\install-windows-autostart.ps1
+  ```
+  This registers a per-user Windows Scheduled Task (`GeoRoute-Companion-Bridge`) via native `conhost.exe --headless` (no console window, auto-restarts on failure, stays cleanly in standby when Clash is closed). To remove it anytime:
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File .\companion\install-windows-autostart.ps1 -Uninstall
+  ```
 
 It automatically detects Clash Verge / Clash Party / FlClash / `~/.config/mihomo` and listens strictly on `http://127.0.0.1:19098`.
 

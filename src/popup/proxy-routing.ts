@@ -273,7 +273,8 @@ async function saveAndSyncFromForm(): Promise<void> {
       } else if (resp?.status?.connected) {
         statusEl.textContent = `Connected to Mihomo ${resp.status.mihomoVersion ?? ""} (${(resp.status.mode ?? "rule").toUpperCase()})`;
       } else {
-        statusEl.textContent = `Saved, but controller unreachable: ${resp?.status?.lastError ?? "check URL & secret"}`;
+        statusEl.textContent =
+          "Saved (Auto-Standby: proxy not running right now — will connect automatically when Clash / Mihomo starts).";
       }
     }
     if (onSettingsChanged) await onSettingsChanged();
@@ -305,7 +306,7 @@ function renderProxyStatus(status: ProxyRoutingStatusResponse): void {
       ? "Off"
       : status.connected
         ? (status.mode ?? "rule").toUpperCase()
-        : "Offline";
+        : "Standby";
   }
 
   const badge = document.getElementById("proxyStatusSummary");
@@ -313,7 +314,7 @@ function renderProxyStatus(status: ProxyRoutingStatusResponse): void {
     clearChildren(badge);
     const pill = el(
       "div",
-      `proxy-status-pill ${!status.enabled ? "is-off" : status.connected ? "is-ok" : "is-warn"}`
+      `proxy-status-pill ${!status.enabled ? "is-off" : status.connected ? "is-ok" : "is-off"}`
     );
     if (!status.enabled) {
       pill.textContent = "Disabled";
@@ -333,7 +334,14 @@ function renderProxyStatus(status: ProxyRoutingStatusResponse): void {
       );
       pill.appendChild(el("div", "proxy-status-sub", bridgeTag));
     } else {
-      pill.textContent = `⚠ Controller offline${status.lastError ? `: ${status.lastError}` : ""}`;
+      pill.appendChild(el("div", "proxy-status-line", "⏸ Standby — Proxy not running"));
+      pill.appendChild(
+        el(
+          "div",
+          "proxy-status-sub",
+          "Spoofing is auto-paused (real local signals preserved). Resumes automatically when Clash / Mihomo starts."
+        )
+      );
     }
     badge.appendChild(pill);
   }
@@ -605,11 +613,21 @@ export async function renderTabRoutingAndAudit(
   const bannerRoute = document.getElementById("mainProxyRouteText");
   const bannerPlace = document.getElementById("mainProxyPlaceText");
   if (banner && bannerRoute && bannerPlace) {
-    if (insight.proxyRoutingActive && insight.route) {
+    const isZh = (document.documentElement.lang || "").toLowerCase().startsWith("zh");
+    const isStandby = !insight.proxyRoutingActive && insight.route?.rule === "Standby";
+    if (isStandby) {
+      banner.hidden = false;
+      bannerRoute.textContent = isZh ? "⏸ 代理未启动 · 自动休眠" : "⏸ Proxy offline · Auto-standby";
+      bannerPlace.textContent = isZh
+        ? "已自动暂停伪造，保留本机真实位置（启动代理后自动恢复）"
+        : "Spoofing paused (real local) — resumes automatically when proxy starts";
+    } else if (insight.proxyRoutingActive && insight.route) {
       banner.hidden = false;
       if (insight.route.isDirect) {
         bannerRoute.textContent = `DIRECT · ${insight.route.rule}${insight.route.rulePayload ? ` (${insight.route.rulePayload})` : ""}`;
-        bannerPlace.textContent = "Bypassed — real local location & timezone";
+        bannerPlace.textContent = isZh
+          ? "直连放行 · 保留本机真实位置与时区"
+          : "Bypassed — real local location & timezone";
       } else {
         bannerRoute.textContent = `${insight.route.proxyGroup} → ${insight.route.leafNode}`;
         const place =

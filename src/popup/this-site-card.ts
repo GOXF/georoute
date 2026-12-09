@@ -110,10 +110,21 @@ function resolveEffectiveDisplay(
   opens: ThisSiteOpens;
   suppressSetLocationButton: boolean;
 } {
-  const proxyActive = Boolean(tabInsight?.proxyRoutingActive && tabInsight.route);
+  const proxyStandby = Boolean(
+    !tabInsight?.proxyRoutingActive && tabInsight?.route?.rule === "Standby"
+  );
+  const proxyActive = Boolean((tabInsight?.proxyRoutingActive && tabInsight.route) || proxyStandby);
   if (card.source === "main" && proxyActive && tabInsight?.route) {
     const isZh = (document.documentElement.lang || "").toLowerCase().startsWith("zh");
     const allowOverrideOpen: ThisSiteOpens = last?.proLocked ? { kind: "none" } : { kind: "new" };
+    if (proxyStandby) {
+      return {
+        value: isZh ? "自动休眠" : "Standby",
+        sub: isZh ? "代理未启动 · 保留本机真实位置" : "Proxy offline · Real local",
+        opens: allowOverrideOpen,
+        suppressSetLocationButton: true,
+      };
+    }
     if (tabInsight.route.isDirect && !tabInsight.effectiveEnabled) {
       return {
         value: isZh ? "直连放行" : "DIRECT",

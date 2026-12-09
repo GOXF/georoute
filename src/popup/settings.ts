@@ -206,19 +206,37 @@ export async function loadSettings(preloaded?: Settings): Promise<void> {
     // Restore Split-Tunnel Proxy controls & active-tab live route/audit
     restoreProxyRoutingControl(settings);
     const tabInsight = await renderTabRoutingAndAudit(tabUrl);
-    const proxyRouteApplies = Boolean(tabInsight?.proxyRoutingActive && tabInsight.route);
+    const proxyStandby = Boolean(
+      !tabInsight?.proxyRoutingActive && tabInsight?.route?.rule === "Standby"
+    );
+    const proxyRouteApplies = Boolean(
+      (tabInsight?.proxyRoutingActive && tabInsight.route) || proxyStandby
+    );
 
-    // When split-tunnel routing is actively supplying this tab's location (and
-    // no explicit per-site location overrides it), reflect the active tab's real
-    // split-tunnel location in BOTH the top location card and the Details tab so
-    // the UI never shows a stale global fallback location alongside a different exit.
+    // When split-tunnel routing is actively supplying this tab's location (or
+    // resting in adaptive standby while the proxy client is closed) and no
+    // explicit per-site location overrides it, reflect that real state across
+    // Main, Sites ("This site"), and Details so the UI never shows a stale fallback.
     if (proxyRouteApplies && tabInsight && !siteLocationApplies) {
       const clearBtnEl = document.getElementById("clearLocationBtn");
       const starBtnEl = document.getElementById("starFavoriteBtn");
-      if (tabInsight.route?.isDirect && !tabInsight.effectiveEnabled) {
+      const isZh = (document.documentElement.lang || "").toLowerCase().startsWith("zh");
+      if (proxyStandby) {
         const nameEl = document.getElementById("locationName");
         const coordsEl = document.getElementById("locationCoords");
-        const isZh = (document.documentElement.lang || "").toLowerCase().startsWith("zh");
+        if (nameEl) {
+          nameEl.textContent = isZh ? "代理未启动（自动休眠）" : "Proxy Offline (Auto-Standby)";
+        }
+        if (coordsEl) {
+          coordsEl.textContent = isZh
+            ? "保留本机真实位置 · 启动代理后自动恢复"
+            : "Real local · Resumes when proxy starts";
+        }
+        if (clearBtnEl) clearBtnEl.style.display = "none";
+        if (starBtnEl) starBtnEl.style.display = "none";
+      } else if (tabInsight.route?.isDirect && !tabInsight.effectiveEnabled) {
+        const nameEl = document.getElementById("locationName");
+        const coordsEl = document.getElementById("locationCoords");
         if (nameEl) {
           nameEl.textContent = isZh ? "直连本机（已自动旁路）" : "Direct (Real Local)";
         }

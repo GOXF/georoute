@@ -78,14 +78,14 @@
 | 名称含城市的多时区节点（洛杉矶/纽约/西雅图/LAX/SJC…） | 自动精准匹配 | 自动精准匹配 |
 | 名称未写城市的美国/加拿大/澳洲节点（如“美国家宽01”） | 在插件设置里点一下 **Set City** 手动选一次城市（永久记住） | 全自动探测每个节点的真实出口 IP 与城市 |
 
-> **为什么不提供 `.cmd` / `.vbs` / `.exe` 一键启动脚本？**  
-> 从网上下载来历不明的 `.cmd` 或 `.vbs` 并双击执行，既容易触发杀毒软件误报，也不符合安全习惯。因此本仓库**刻意不附带任何可执行批处理脚本**。绝大多数人用纯扩展模式就足够了；如果你节点特别多、确实希望全自动批量测出口 IP，可以自行阅读只有几百行、零第三方依赖的纯明文源码 [`companion/mihomo-bridge.mjs`](companion/mihomo-bridge.mjs)，确认安全后手动执行 `node companion/mihomo-bridge.mjs`。详见 [`companion/README.md`](companion/README.md)。
+> **完全由你自由选择（纯扩展 vs 满血伴侣桥）：**  
+> 绝大多数人直接用默认「纯扩展模式」就够了，不需要跑任何脚本；如果你想要“满血版”（自动读取全部本地 YAML 规则集 + 一键探测每个节点真实出口 IP 与城市），仓库里已完整开源零依赖明文伴侣桥 [`companion/mihomo-bridge.mjs`](companion/mihomo-bridge.mjs)，并贴心附带了可选的 Windows 启动脚本 [`companion/start-bridge-windows.cmd`](companion/start-bridge-windows.cmd) 和一键无黑框开机静默自启脚本 [`companion/install-windows-autostart.ps1`](companion/install-windows-autostart.ps1)（支持 `-Uninstall` 一键卸载），源码全部透明可审阅，用不用完全自己决定。详见 [`companion/README.md`](companion/README.md)。
 
 ---
 
 ## 核心防穿帮能力一览
 
-1. **分流规则全自动跟随** — 兼容 `rule`（规则）、`global`（全局）、`direct`（直连）三种模式，节点切换实时同步。
+1. **分流规则全自动跟随 + 代理关闭自适应休眠** — 兼容 `rule`（规则）、`global`（全局）、`direct`（直连）三种模式，节点切换实时同步。如果你关闭或重启代理软件，GeoRoute 会自动进入**无报错休眠模式**（停止伪造、保留本机真实位置与网络），等你重新打开代理后 1 秒内全自动恢复满血运行。
 2. **国内 / 局域网 `DIRECT` 智能旁路** — 直连网站不伪造坐标、不改时区、不改请求头，并可放行原生 WebRTC，避免国内腾讯会议/飞书/B站异常。
 3. **Chromium 三重内核级 CDP 伪造** — 通过 `chrome.debugger` 原生注入时区（`setTimezoneOverride`）、语言区域（`setLocaleOverride`）与定位坐标（`setGeolocationOverride`），彻底堵住 Worker 与跨域 iframe 泄露；切到直连页或关闭时干净清除覆盖。
 4. **系统语音列表（SpeechSynthesis）过滤对齐** — 仅保留与当前伪造语言匹配的真实操作系统原生语音（不造假对象、不泄露中文语音包）。

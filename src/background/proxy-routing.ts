@@ -71,6 +71,23 @@ const PROBE_TIMEOUT_MS = 22000;
 const MIN_LIGHT_POLL_MS = 3000;
 const PROBE_FAIL_COOLDOWN_MS = 2 * 60 * 1000;
 
+/**
+ * Sentinel route used when Split-Tunnel auto-follow is enabled while the proxy
+ * client (Clash Verge / Mihomo) is closed or restarting. Causes GeoRoute to
+ * enter calm auto-standby (bypassing spoofing & preserving real local signals)
+ * instead of leaking a stale overseas city or throwing errors.
+ */
+const PROXY_OFFLINE_ROUTE: ResolvedProxyRoute = {
+  matched: true,
+  isDirect: true,
+  isReject: false,
+  leafNode: "DIRECT",
+  proxyGroup: "Proxy Offline",
+  rule: "Standby",
+  rulePayload: "Proxy not running",
+  source: "standby",
+};
+
 interface ProbedCacheStore {
   [nodeName: string]: NodeLocationEntry;
 }
@@ -400,7 +417,20 @@ export function resolveProxyRouteForUrl(url: string | undefined): ResolvedProxyR
 export function createProxyDynamicResolver(settings: Settings): DynamicSiteResolver {
   const cfg = getProxyRouting(settings);
   return (topLevelUrl: string): DynamicSiteDecision | null => {
-    if (!cfg.enabled || !connected) return null;
+    if (!cfg.enabled) return null;
+    if (!connected) {
+      // Adaptive standby: when the user enabled Split-Tunnel auto-follow and
+      // Clash / Mihomo is not running or is restarting, pause spoofing cleanly
+      // so traffic going directly from the local network keeps real local
+      // signals with zero contradiction and zero error. Auto-resumes as soon
+      // as the proxy controller comes back online.
+      return {
+        action: "bypass",
+        bypassWebrtc: cfg.bypassWebrtcOnDirect,
+        route: PROXY_OFFLINE_ROUTE,
+        nodeGeo: null,
+      };
+    }
     const route = resolveProxyRouteForUrl(topLevelUrl);
     if (!route || !route.matched) return null;
 
@@ -743,6 +773,7 @@ export async function syncProxyRouting(
     return getProxyRoutingStatus(settings);
   }
 
+  const wasConnected = connected;
   try {
     const [verRes, cfgRes, proxRes, rulesRes] = await Promise.all([
       fetchJson<MihomoVersionResponse>(`${base}/version`, cfg.secret, CONTROLLER_TIMEOUT_MS),
@@ -771,7 +802,7 @@ export async function syncProxyRouting(
     await syncCompanionBridge(cfg);
 
     const newSig = computeTopologySignature(mode, proxies);
-    const topologyChanged = newSig !== lastTopologySignature || rulesChanged;
+    const topologyChanged = !wasConnected || newSig !== lastTopologySignature || rulesChanged;
     lastTopologySignature = newSig;
 
     await persistSessionSnapshot();
@@ -787,8 +818,20 @@ export async function syncProxyRouting(
     }
   } catch (err) {
     connected = false;
+    wsConnected = false;
+    bridgeConnected = false;
+    probeReady = false;
     lastError = err instanceof Error ? err.message : String(err);
-    logger.warn("[proxy-routing] Controller sync failed:", lastError);
+    observedRoutes.clear();
+    lastTopologySignature = "";
+    // Keep lightweight alarm + WS reconnect armed so we auto-resume the instant
+    // Clash / Mihomo starts up or finishes restarting, with zero manual clicks.
+    ensureSyncAlarm();
+    ensureConnectionsWebSocket(cfg);
+    logger.debug("[proxy-routing] Controller offline — adaptive standby active:", lastError);
+    if (wasConnected && options.notifyOnChange !== false && onRoutingChangedCallback) {
+      await onRoutingChangedCallback();
+    }
   }
 
   return getProxyRoutingStatus(settings);
@@ -862,10 +905,21 @@ export async function pollProxyTopologyIfStale(settings: Settings): Promise<bool
     }
     return false;
   } catch (err) {
-    logger.debug(
-      "[proxy-routing] Light topology poll failed:",
-      err instanceof Error ? err.message : String(err)
-    );
+    const wasConnected = connected;
+    connected = false;
+    wsConnected = false;
+    bridgeConnected = false;
+    probeReady = false;
+    lastError = err instanceof Error ? err.message : String(err);
+    observedRoutes.clear();
+    lastTopologySignature = "";
+    ensureSyncAlarm();
+    scheduleWsReconnect();
+    logger.debug("[proxy-routing] Controller went offline — entering adaptive standby:", lastError);
+    if (wasConnected && onRoutingChangedCallback) {
+      await onRoutingChangedCallback();
+      return true;
+    }
     return false;
   }
 }
@@ -962,6 +1016,15 @@ function ensureConnectionsWebSocket(cfg: ProxyRoutingSettings): void {
       wsConnected = true;
       wsReconnectAttempt = 0;
       logger.info("[proxy-routing] Connected to Mihomo ws:///connections");
+      // If Clash / Mihomo just started up or recovered after a restart while we
+      // were in adaptive standby, immediately run a full sync so all open tabs
+      // resume split-tunnel spoofing within <1 second.
+      if (!connected && activeSettingsRef) {
+        void syncProxyRouting(activeSettingsRef, {
+          triggerProbes: true,
+          notifyOnChange: true,
+        });
+      }
     };
 
     socket.onmessage = (event: MessageEvent) => {
@@ -979,6 +1042,13 @@ function ensureConnectionsWebSocket(cfg: ProxyRoutingSettings): void {
       ws = null;
       wsConnected = false;
       scheduleWsReconnect();
+      // If the proxy client was just closed or restarted, trigger an immediate
+      // lightweight controller check so open tabs transition to standby (or
+      // pick up new rules) without waiting for the 1-minute alarm.
+      if (connected && activeSettingsRef) {
+        lastLightPollAt = 0;
+        void pollProxyTopologyIfStale(activeSettingsRef);
+      }
     };
   } catch (err) {
     logger.debug("[proxy-routing] WebSocket init failed:", err);
@@ -1184,7 +1254,7 @@ export function buildTabRoutingInsight(
   const resolved = resolveTabSiteSettings(settings, tabUrl);
   const route =
     resolved.dynamicRoute ??
-    (cfg.enabled && connected ? resolveProxyRouteForUrl(tabUrl) : null);
+    (cfg.enabled ? (connected ? resolveProxyRouteForUrl(tabUrl) : PROXY_OFFLINE_ROUTE) : null);
   const nodeGeo =
     resolved.dynamicNodeGeo ??
     (route && !route.isDirect && !route.isReject

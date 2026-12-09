@@ -55,10 +55,12 @@ export function auditTabConsistency(input: ConsistencyAuditInput): ConsistencyAu
     if (!proxyRoutingConnected) {
       items.push({
         id: "routing",
-        status: "warn",
-        title: "Clash / Mihomo Disconnected",
-        detail: "Cannot reach External Controller — falling back to static location.",
+        status: "info",
+        title: "Proxy Offline (Auto-Standby)",
+        detail:
+          "Clash / Mihomo is not running — spoofing is automatically paused (real local signals preserved) and will resume when your proxy starts.",
       });
+      return items;
     } else if (route?.isDirect) {
       items.push({
         id: "routing",

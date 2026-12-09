@@ -204,4 +204,55 @@ describe("Popup active-tab split-tunnel location display", () => {
       "分流直连"
     );
   });
+
+  test("Main, Sites, and Details show calm auto-standby when proxy software is closed", async () => {
+    const settings = makeSettingsWithHongKongFallback();
+    document.documentElement.lang = "zh-CN";
+    const standbyInsight: TabRoutingInsight = {
+      tabUrl: "https://web.telegram.org/",
+      host: "web.telegram.org",
+      proxyRoutingActive: false,
+      route: {
+        matched: true,
+        isDirect: true,
+        isReject: false,
+        leafNode: "DIRECT",
+        proxyGroup: "Proxy Offline",
+        rule: "Standby",
+        rulePayload: "Proxy not running",
+        source: "standby",
+      },
+      nodeGeo: null,
+      effectiveEnabled: false,
+      effectiveTimezone: null,
+      effectiveLocale: null,
+      effectiveWebrtcBlocked: false,
+      engineCdpActive: false,
+      speechVoicesFiltered: false,
+      auditItems: [
+        {
+          id: "routing",
+          status: "info",
+          title: "Proxy Offline (Auto-Standby)",
+          detail: "Clash / Mihomo is not running — spoofing is automatically paused.",
+        },
+      ],
+      warningCount: 0,
+    };
+
+    vi.mocked(browser.runtime.sendMessage).mockImplementation((msg: unknown) => {
+      const m = msg as { type?: string };
+      if (m.type === "GET_SETTINGS") return Promise.resolve(settings);
+      if (m.type === "GET_TAB_ROUTING_INSIGHT") return Promise.resolve(standbyInsight);
+      if (m.type === "CHECK_TAB_INJECTION") return Promise.resolve({ injected: true, error: null });
+      return Promise.resolve({});
+    });
+
+    await loadSettings();
+
+    expect(document.getElementById("locationName")?.textContent).toBe("代理未启动（自动休眠）");
+    expect(document.querySelector("#thisSiteRow .site-row-value")?.textContent).toBe("自动休眠");
+    expect(document.getElementById("detailLocation")?.textContent).toContain("Standby");
+    expect(document.getElementById("detailTimezone")?.textContent).toContain("Standby");
+  });
 });

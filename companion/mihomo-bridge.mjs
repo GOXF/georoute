@@ -129,14 +129,64 @@ function readRuntimeYamlSettings(configDir) {
   return { controller: null, secret: null, yamlPath: null };
 }
 
-const CONFIG_DIR = detectConfigDir();
-const detectedYaml = readRuntimeYamlSettings(CONFIG_DIR);
-const MIHOMO_CONTROLLER = String(
-  args.controller || process.env.MIHOMO_CONTROLLER || detectedYaml.controller || "http://127.0.0.1:9097"
-).replace(/\/+$/, "");
-const MIHOMO_SECRET = String(
-  args.secret || process.env.MIHOMO_SECRET || detectedYaml.secret || ""
-).trim();
+const EXPLICIT_CONTROLLER = String(args.controller || process.env.MIHOMO_CONTROLLER || "")
+  .trim()
+  .replace(/\/+$/, "");
+const EXPLICIT_SECRET =
+  args.secret !== undefined
+    ? String(args.secret).trim()
+    : process.env.MIHOMO_SECRET !== undefined
+      ? String(process.env.MIHOMO_SECRET).trim()
+      : null;
+
+let cachedConfigDir = detectConfigDir();
+let cachedYamlPath = null;
+let cachedYamlMtimeMs = -1;
+let cachedYamlMeta = { controller: null, secret: null, yamlPath: null };
+
+/**
+ * Dynamically resolve the current Clash / Mihomo config directory, runtime YAML,
+ * controller URL, and secret (cached by YAML mtime). Survives Clash Verge restarts,
+ * delayed startup after OS boot, and profile/port changes with zero bridge restart.
+ */
+function getRuntimeMihomoConfig() {
+  if (!cachedConfigDir || !fs.existsSync(cachedConfigDir)) {
+    cachedConfigDir = detectConfigDir();
+  }
+  if (cachedConfigDir) {
+    let activeYaml = null;
+    for (const name of ["clash-verge.yaml", "config.yaml"]) {
+      const full = path.join(cachedConfigDir, name);
+      if (fs.existsSync(full)) {
+        activeYaml = full;
+        break;
+      }
+    }
+    if (activeYaml) {
+      try {
+        const stat = fs.statSync(activeYaml);
+        if (activeYaml !== cachedYamlPath || stat.mtimeMs !== cachedYamlMtimeMs) {
+          cachedYamlPath = activeYaml;
+          cachedYamlMtimeMs = stat.mtimeMs;
+          cachedYamlMeta = readRuntimeYamlSettings(cachedConfigDir);
+        }
+      } catch {
+        /* keep previous meta if file is mid-write during Clash restart */
+      }
+    }
+  }
+  return {
+    configDir: cachedConfigDir,
+    yamlPath: cachedYamlMeta.yamlPath,
+    controller: (EXPLICIT_CONTROLLER || cachedYamlMeta.controller || "http://127.0.0.1:9097").replace(
+      /\/+$/,
+      ""
+    ),
+    secret: EXPLICIT_SECRET !== null ? EXPLICIT_SECRET : String(cachedYamlMeta.secret || "").trim(),
+  };
+}
+
+const initialRuntimeConfig = getRuntimeMihomoConfig();
 
 // ── Persistent Exit-IP Cache ─────────────────────────────────────────────────
 
@@ -339,23 +389,24 @@ function parseRuleSetContent(text, behavior = "classical") {
 const ruleSetFileCache = new Map(); // filePath -> { mtimeMs, parsed }
 
 function loadAllRuleSets() {
-  if (!CONFIG_DIR) return [];
-  const providersMap = parseRuleProvidersMap(detectedYaml.yamlPath, CONFIG_DIR);
+  const { configDir, yamlPath } = getRuntimeMihomoConfig();
+  if (!configDir) return [];
+  const providersMap = parseRuleProvidersMap(yamlPath, configDir);
   const results = [];
   const seenNames = new Set();
 
   const configRealDir = (() => {
     try {
-      return fs.realpathSync(CONFIG_DIR);
+      return fs.realpathSync(configDir);
     } catch {
-      return path.resolve(CONFIG_DIR);
+      return path.resolve(configDir);
     }
   })();
 
   const tryReadProvider = (name, behavior, filePath) => {
     if (!filePath || !fs.existsSync(filePath)) return;
     try {
-      // Symlink containment check: never follow symlinks escaping CONFIG_DIR
+      // Symlink containment check: never follow symlinks escaping configDir
       const realFile = fs.realpathSync(filePath);
       const rel = path.relative(configRealDir, realFile);
       if (!rel || rel.startsWith("..") || path.isAbsolute(rel)) return;
@@ -383,10 +434,10 @@ function loadAllRuleSets() {
     let candidate = meta.filePath;
     if (!candidate || !fs.existsSync(candidate)) {
       const fallbacks = [
-        path.join(CONFIG_DIR, "ruleset", `${name}.yaml`),
-        path.join(CONFIG_DIR, "ruleset", `${name}_No_Resolve.yaml`),
-        path.join(CONFIG_DIR, "ruleset", `${name}_Domain.yaml`),
-        path.join(CONFIG_DIR, "providers", `${name}.yaml`),
+        path.join(configDir, "ruleset", `${name}.yaml`),
+        path.join(configDir, "ruleset", `${name}_No_Resolve.yaml`),
+        path.join(configDir, "ruleset", `${name}_Domain.yaml`),
+        path.join(configDir, "providers", `${name}.yaml`),
       ];
       candidate = fallbacks.find((f) => fs.existsSync(f)) || null;
     }
@@ -401,12 +452,13 @@ function loadAllRuleSets() {
 // ── Mihomo API helpers ───────────────────────────────────────────────────────
 
 async function mihomoFetchJson(endpoint, init = {}, timeoutMs = 4000) {
+  const { controller: mihomoController, secret: mihomoSecret } = getRuntimeMihomoConfig();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const headers = { ...(init.headers || {}) };
-    if (MIHOMO_SECRET) headers.Authorization = `Bearer ${MIHOMO_SECRET}`;
-    const resp = await fetch(`${MIHOMO_CONTROLLER}${endpoint}`, {
+    if (mihomoSecret) headers.Authorization = `Bearer ${mihomoSecret}`;
+    const resp = await fetch(`${mihomoController}${endpoint}`, {
       ...init,
       headers,
       signal: controller.signal,
@@ -924,13 +976,14 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "GET" && urlObj.pathname === "/health") {
       const mihomoHealth = await checkMihomoAndProbeHealth();
       const ruleSets = loadAllRuleSets();
+      const { configDir } = getRuntimeMihomoConfig();
       sendJson(
         res,
         200,
         {
           ok: true,
           ...mihomoHealth,
-          configDirDetected: Boolean(CONFIG_DIR),
+          configDirDetected: Boolean(configDir),
           ruleSetCount: ruleSets.length,
           probeGroup: PROBE_GROUP,
           probePort: PROBE_PORT,
@@ -995,9 +1048,39 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+process.on("unhandledRejection", (reason) => {
+  console.warn(
+    `[georoute-bridge] Suppressed transient async error: ${reason instanceof Error ? reason.message : String(reason)}`
+  );
+});
+
+process.on("uncaughtException", (err) => {
+  const code = err && typeof err === "object" && "code" in err ? err.code : "";
+  if (code === "ECONNRESET" || code === "EPIPE" || code === "ECONNREFUSED" || code === "ETIMEDOUT") {
+    console.warn(`[georoute-bridge] Suppressed transient socket error (${code})`);
+    return;
+  }
+  console.error(`[georoute-bridge] Unexpected error: ${err instanceof Error ? err.message : String(err)}`);
+});
+
+server.on("error", (err) => {
+  if (err && err.code === "EADDRINUSE") {
+    console.log(
+      `[georoute-bridge] Port ${BRIDGE_PORT} already in use — another bridge instance is running; exiting cleanly.`
+    );
+    process.exit(0);
+  }
+  console.error(`[georoute-bridge] Server error: ${err.message}`);
+  process.exit(1);
+});
+
 server.listen(BRIDGE_PORT, BRIDGE_HOST, () => {
   console.log(`[georoute-bridge] Listening on http://${BRIDGE_HOST}:${BRIDGE_PORT}`);
-  console.log(`[georoute-bridge] Mihomo controller: ${MIHOMO_CONTROLLER} (secret: ${MIHOMO_SECRET ? "configured" : "none"})`);
-  console.log(`[georoute-bridge] Config dir: ${CONFIG_DIR || "(not found; rulesets disabled)"}`);
+  console.log(
+    `[georoute-bridge] Mihomo controller: ${initialRuntimeConfig.controller} (secret: ${initialRuntimeConfig.secret ? "configured" : "none"})`
+  );
+  console.log(
+    `[georoute-bridge] Config dir: ${initialRuntimeConfig.configDir || "(waiting for Clash / Mihomo)"}`
+  );
   console.log(`[georoute-bridge] Probe target: group="${PROBE_GROUP}" via 127.0.0.1:${PROBE_PORT}`);
 });

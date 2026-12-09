@@ -399,12 +399,17 @@ export function updateDetailsView(
   const detailWebRTC = document.getElementById("detailWebRTC");
   const detailAPIs = document.getElementById("detailAPIs");
 
-  const splitActive = Boolean(tabInsight?.proxyRoutingActive && tabInsight.route);
+  const proxyStandby = Boolean(
+    !tabInsight?.proxyRoutingActive && tabInsight?.route?.rule === "Standby"
+  );
+  const splitActive = Boolean((tabInsight?.proxyRoutingActive && tabInsight.route) || proxyStandby);
   const directBypassed = Boolean(
-    splitActive && tabInsight?.route?.isDirect && !tabInsight.effectiveEnabled
+    proxyStandby || (splitActive && tabInsight?.route?.isDirect && !tabInsight.effectiveEnabled)
   );
   const splitNodeGeo =
-    splitActive && tabInsight?.effectiveEnabled ? (tabInsight.nodeGeo ?? null) : null;
+    splitActive && !proxyStandby && tabInsight?.effectiveEnabled
+      ? (tabInsight.nodeGeo ?? null)
+      : null;
 
   const effectiveLocation = directBypassed
     ? null
@@ -421,7 +426,11 @@ export function updateDetailsView(
     : settings.webrtcProtection;
 
   if (detailLocation) {
-    if (directBypassed) {
+    if (proxyStandby) {
+      clearChildren(detailLocation);
+      detailLocation.classList.remove("detail-rows");
+      detailLocation.textContent = "Standby — proxy not running (real local location)";
+    } else if (directBypassed) {
       clearChildren(detailLocation);
       detailLocation.classList.remove("detail-rows");
       detailLocation.textContent = "DIRECT — bypassed (real local location)";
@@ -436,7 +445,11 @@ export function updateDetailsView(
     }
   }
   if (detailTimezone) {
-    if (directBypassed) {
+    if (proxyStandby) {
+      clearChildren(detailTimezone);
+      detailTimezone.classList.remove("detail-rows");
+      detailTimezone.textContent = "Standby — proxy not running (real local timezone)";
+    } else if (directBypassed) {
       clearChildren(detailTimezone);
       detailTimezone.classList.remove("detail-rows");
       detailTimezone.textContent = "DIRECT — bypassed (real local timezone)";

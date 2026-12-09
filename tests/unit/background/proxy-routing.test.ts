@@ -4,6 +4,8 @@ import {
   _resetProxyRoutingStateForTest,
   buildTabRoutingInsight,
   handleConnectionsFrame,
+  pollProxyTopologyIfStale,
+  setProxyRoutingChangeHandler,
   syncProxyRouting,
 } from "@/background/proxy-routing";
 import { buildPagePayload } from "@/background/page-payload";
@@ -314,5 +316,56 @@ describe("split-tunnel proxy routing end-to-end integration", () => {
     expect(insight.warningCount).toBeGreaterThan(0);
     expect(insight.auditItems.find((i) => i.id === "locale")?.status).toBe("warn");
     expect(insight.auditItems.find((i) => i.id === "locale")?.action).toBe("enable_match_locale");
+  });
+
+  test("proxy closed enters calm auto-standby (zero errors, real local) and auto-resumes when proxy restarts", async () => {
+    const settings = makeProxySettings({
+      location: { latitude: 22.2842, longitude: 114.1759, accuracy: 45 },
+      timezone: { identifier: "Asia/Hong_Kong", offset: 480, dstOffset: 0 },
+    });
+    const onChange = vi.fn(() => Promise.resolve());
+    setProxyRoutingChangeHandler(onChange);
+
+    // 1. Proxy running: chatgpt.com spoofs Japan
+    await syncProxyRouting(settings, { triggerProbes: false, notifyOnChange: false });
+    expect((await buildPagePayload(settings, "https://chatgpt.com/")).enabled).toBe(true);
+    expect((await buildPagePayload(settings, "https://chatgpt.com/")).timezone?.identifier).toBe(
+      "Asia/Tokyo"
+    );
+
+    // 2. Proxy closed: controller refuses connection -> smooth auto-standby
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.reject(new Error("Failed to fetch")))
+    );
+    const offlineStatus = await syncProxyRouting(settings, {
+      triggerProbes: false,
+      notifyOnChange: true,
+    });
+    expect(offlineStatus.connected).toBe(false);
+    expect(onChange).toHaveBeenCalledTimes(1);
+
+    // Must auto-pause spoofing & preserve real local signals (NOT leak stale Hong Kong!)
+    const standbyPayload = await buildPagePayload(settings, "https://chatgpt.com/");
+    expect(standbyPayload.enabled).toBe(false);
+    expect(standbyPayload.webrtcProtection).toBe(false);
+    expect(buildFullEngineOverridesForTab(settings, "https://chatgpt.com/")).toBeNull();
+    expect(resolveAcceptLanguageFor(settings, "https://chatgpt.com/")).toBeNull();
+
+    // Consistency audit reports calm standby with ZERO warnings
+    const standbyInsight = buildTabRoutingInsight(settings, "https://chatgpt.com/");
+    expect(standbyInsight.proxyRoutingActive).toBe(false);
+    expect(standbyInsight.route?.rule).toBe("Standby");
+    expect(standbyInsight.warningCount).toBe(0);
+    expect(standbyInsight.auditItems[0]?.status).toBe("info");
+
+    // 3. Proxy restarts: poll/sync reconnects and immediately restores split-tunnel spoofing
+    mockMihomoFetch();
+    const recovered = await pollProxyTopologyIfStale(settings);
+    expect(recovered).toBe(true);
+    expect(onChange).toHaveBeenCalledTimes(2);
+    const resumedPayload = await buildPagePayload(settings, "https://chatgpt.com/");
+    expect(resumedPayload.enabled).toBe(true);
+    expect(resumedPayload.timezone?.identifier).toBe("Asia/Tokyo");
   });
 });

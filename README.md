@@ -72,13 +72,13 @@ GeoRoute reads your live split-tunnel routing decisions and keeps **every browse
 | City-named multi-timezone nodes (`LAX/NYC/SJC/Seattle…`) | Automatic | Automatic |
 | Unnamed multi-timezone nodes (e.g. `US-Node-01` with no city) | Click **Set City** once in Settings UI (saved permanently) | Automatic real exit-IP city & timezone probing |
 
-> **Why we don't ship `.cmd` / `.vbs` / `.exe` launchers:** Asking users to double-click opaque scripts is a bad security habit. Standalone mode covers everyday users with zero scripts. Power users who want automated batch exit-IP probing can audit the single plain-JavaScript, zero-dependency file [`companion/mihomo-bridge.mjs`](companion/mihomo-bridge.mjs) and run it explicitly with `node companion/mihomo-bridge.mjs`. See [`companion/README.md`](companion/README.md) for details.
+> **Why Companion Bridge is optional & transparent:** Everyday users can stay in **Standalone Mode** with zero scripts. Power users who want automated exit-IP probing and exact local ruleset pre-matching can audit [`companion/mihomo-bridge.mjs`](companion/mihomo-bridge.mjs) (a single zero-dependency plain JS file) and optionally run it manually (`node companion/mihomo-bridge.mjs`), via [`companion/start-bridge-windows.cmd`](companion/start-bridge-windows.cmd), or as a silent headless Windows logon task via [`companion/install-windows-autostart.ps1`](companion/install-windows-autostart.ps1). See [`companion/README.md`](companion/README.md).
 
 ---
 
 ## Full-Spectrum Consistency Features
 
-1. **Real-Time Clash / Mihomo Split-Tunnel Following** — Supports `rule`, `global`, and `direct` modes; instantly re-aligns affected tabs when you switch proxy nodes in Clash.
+1. **Real-Time Clash / Mihomo Split-Tunnel Following & Auto-Standby** — Supports `rule`, `global`, and `direct` modes; instantly re-aligns affected tabs when you switch proxy nodes. If you close or restart Clash Verge / Mihomo, GeoRoute automatically pauses into calm **Auto-Standby** (real local signals preserved, zero errors) and resumes automatically the moment your proxy comes back online.
 2. **Automatic `DIRECT` Bypass** — Sites routed to `DIRECT` keep your real local location, timezone, language, and (optionally) native WebRTC so local meetings and calls work smoothly.
 3. **Triple Engine-Level CDP Spoofing (Chromium)** — Uses `chrome.debugger` to set `Emulation.setTimezoneOverride`, `Emulation.setLocaleOverride`, and `Emulation.setGeolocationOverride` directly in Blink/V8 (covering URL/Module Workers and cross-site iframes), cleanly clearing all three overrides on `DIRECT` or disabled tabs.
 4. **SpeechSynthesis Voice Alignment** — Filters `speechSynthesis.getVoices()` to real native OS voices matching the active spoofed locale (no fake WebIDL objects, no conflicting native language packs).

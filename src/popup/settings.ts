@@ -201,7 +201,37 @@ export async function loadSettings(preloaded?: Settings): Promise<void> {
 
     // Restore Split-Tunnel Proxy controls & active-tab live route/audit
     restoreProxyRoutingControl(settings);
-    const proxyRouteApplies = await renderTabRoutingAndAudit(tabUrl);
+    const tabInsight = await renderTabRoutingAndAudit(tabUrl);
+    const proxyRouteApplies = Boolean(tabInsight?.proxyRoutingActive && tabInsight.route);
+
+    // When split-tunnel routing is actively supplying this tab's location (and
+    // no explicit per-site location overrides it), reflect the active tab's real
+    // split-tunnel location in BOTH the top location card and the Details tab so
+    // the UI never shows a stale global fallback location alongside a different exit.
+    if (proxyRouteApplies && tabInsight && !siteLocationApplies) {
+      const clearBtnEl = document.getElementById("clearLocationBtn");
+      const starBtnEl = document.getElementById("starFavoriteBtn");
+      if (tabInsight.route?.isDirect && !tabInsight.effectiveEnabled) {
+        const nameEl = document.getElementById("locationName");
+        const coordsEl = document.getElementById("locationCoords");
+        const isZh = (document.documentElement.lang || "").toLowerCase().startsWith("zh");
+        if (nameEl) {
+          nameEl.textContent = isZh ? "直连本机（已自动旁路）" : "Direct (Real Local)";
+        }
+        if (coordsEl) {
+          coordsEl.textContent = isZh
+            ? "DIRECT · 不伪造位置与时区"
+            : "DIRECT · No spoofing on this tab";
+        }
+        if (clearBtnEl) clearBtnEl.style.display = "none";
+        if (starBtnEl) starBtnEl.style.display = "none";
+      } else if (tabInsight.effectiveEnabled && tabInsight.nodeGeo) {
+        displayLocation(tabInsight.nodeGeo.location, tabInsight.nodeGeo.locationName);
+        if (clearBtnEl) clearBtnEl.style.display = "none";
+        if (starBtnEl) starBtnEl.style.display = "none";
+      }
+      updateDetailsView(settings, tabInsight);
+    }
 
     // Mirror every restored select into its value row (Theme, Language and
     // Verbosity have no module of their own to do it).

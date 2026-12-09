@@ -6,6 +6,7 @@
 import type { Settings, Location, Timezone, LocationName } from "@/shared/types/settings";
 import { DEFAULT_ACCURACY_SETTING } from "@/shared/types/settings";
 import type { AccuracySetting } from "@/shared/types/settings";
+import type { TabRoutingInsight } from "@/shared/proxy-routing/types";
 import { resolveAccuracy } from "@/shared/accuracy/resolver";
 import { detectDeviceClass } from "@/shared/accuracy/device-class";
 import { t } from "./i18n";
@@ -389,26 +390,62 @@ function buildApiGroupElement(group: ApiGroup): HTMLElement {
   return wrapper;
 }
 
-export function updateDetailsView(settings: Settings): void {
+export function updateDetailsView(
+  settings: Settings,
+  tabInsight?: TabRoutingInsight | null
+): void {
   const detailLocation = document.getElementById("detailLocation");
   const detailTimezone = document.getElementById("detailTimezone");
   const detailWebRTC = document.getElementById("detailWebRTC");
   const detailAPIs = document.getElementById("detailAPIs");
 
+  const splitActive = Boolean(tabInsight?.proxyRoutingActive && tabInsight.route);
+  const directBypassed = Boolean(
+    splitActive && tabInsight?.route?.isDirect && !tabInsight.effectiveEnabled
+  );
+  const splitNodeGeo =
+    splitActive && tabInsight?.effectiveEnabled ? (tabInsight.nodeGeo ?? null) : null;
+
+  const effectiveLocation = directBypassed
+    ? null
+    : (splitNodeGeo?.location ?? settings.location);
+  const effectiveLocationName = directBypassed
+    ? null
+    : (splitNodeGeo?.locationName ?? settings.locationName);
+  const effectiveTimezone = directBypassed
+    ? null
+    : (splitNodeGeo?.timezone ?? settings.timezone);
+  const effectiveEnabled = splitActive ? Boolean(tabInsight?.effectiveEnabled) : settings.enabled;
+  const effectiveWebrtc = splitActive
+    ? Boolean(tabInsight?.effectiveWebrtcBlocked)
+    : settings.webrtcProtection;
+
   if (detailLocation) {
-    renderLocationDetails(
-      detailLocation,
-      settings.location,
-      settings.locationName,
-      settings.accuracySetting,
-      settings.accuracySeed
-    );
+    if (directBypassed) {
+      clearChildren(detailLocation);
+      detailLocation.classList.remove("detail-rows");
+      detailLocation.textContent = "DIRECT — bypassed (real local location)";
+    } else {
+      renderLocationDetails(
+        detailLocation,
+        effectiveLocation,
+        effectiveLocationName,
+        settings.accuracySetting,
+        settings.accuracySeed
+      );
+    }
   }
   if (detailTimezone) {
-    renderTimezoneDetails(detailTimezone, settings.timezone);
+    if (directBypassed) {
+      clearChildren(detailTimezone);
+      detailTimezone.classList.remove("detail-rows");
+      detailTimezone.textContent = "DIRECT — bypassed (real local timezone)";
+    } else {
+      renderTimezoneDetails(detailTimezone, effectiveTimezone);
+    }
   }
   if (detailWebRTC) {
-    renderWebRTCDetails(detailWebRTC, settings.webrtcProtection);
+    renderWebRTCDetails(detailWebRTC, effectiveWebrtc);
   }
   if (detailAPIs) {
     // The locale group appears only when a Reported Language is actually being
@@ -416,14 +453,15 @@ export function updateDetailsView(settings: Settings): void {
     // misrepresent what's active. `match` additionally needs a timezone to
     // derive from, mirroring the resolver's own fail-closed rule.
     const hasLocale =
-      settings.localeSpoofing?.mode === "custom" ||
-      (settings.localeSpoofing?.mode === "match" && !!settings.timezone);
+      !directBypassed &&
+      (settings.localeSpoofing?.mode === "custom" ||
+        (settings.localeSpoofing?.mode === "match" && !!effectiveTimezone));
     renderAPIsDetails(
       detailAPIs,
-      settings.enabled,
-      !!settings.location,
-      !!settings.timezone,
-      settings.webrtcProtection,
+      effectiveEnabled,
+      !!effectiveLocation,
+      !!effectiveTimezone,
+      effectiveWebrtc,
       hasLocale
     );
   }

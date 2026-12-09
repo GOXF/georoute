@@ -543,15 +543,19 @@ async function probeAllActiveNodes(): Promise<void> {
  *   1. The Main View live Split-Tunnel banner (`#mainProxyBanner`)
  *   2. The Details View Full Consistency Audit (`#detailConsistencySection`)
  *
- * Returns `true` when split-tunnel routing is actively supplying this tab's state.
+ * Returns the resolved `TabRoutingInsightResponse` (or `null` when unavailable)
+ * so the popup can also reflect the active tab's live location & timezone in
+ * the Main location card and Details view.
  */
-export async function renderTabRoutingAndAudit(tabUrl: string | undefined): Promise<boolean> {
+export async function renderTabRoutingAndAudit(
+  tabUrl: string | undefined
+): Promise<TabRoutingInsightResponse | null> {
   if (!tabUrl || (!tabUrl.startsWith("http://") && !tabUrl.startsWith("https://"))) {
     const banner = document.getElementById("mainProxyBanner");
     if (banner) banner.hidden = true;
     const auditSection = document.getElementById("detailConsistencySection");
     if (auditSection) auditSection.hidden = true;
-    return false;
+    return null;
   }
 
   let insight: TabRoutingInsightResponse | null = null;
@@ -561,10 +565,10 @@ export async function renderTabRoutingAndAudit(tabUrl: string | undefined): Prom
       payload: { tabUrl },
     })) as TabRoutingInsightResponse;
   } catch {
-    return false;
+    return null;
   }
 
-  if (!insight || typeof insight !== "object") return false;
+  if (!insight || typeof insight !== "object") return null;
 
   // 1. Main View compact live banner
   const banner = document.getElementById("mainProxyBanner");
@@ -616,7 +620,7 @@ export async function renderTabRoutingAndAudit(tabUrl: string | undefined): Prom
     }
   }
 
-  return insight.proxyRoutingActive && insight.route !== null;
+  return insight;
 }
 
 function buildAuditRow(

@@ -17,7 +17,12 @@ import { localizeWebsiteLinks } from "./website-links";
 import { initAccuracyControl } from "./accuracy";
 import { initPrecisionCadenceControl, initPrecisionControl } from "./precision";
 import { initLocaleControl } from "./locale";
-import { initProxyRoutingControl, setProxyRoutingUiReloadCallback } from "./proxy-routing";
+import {
+  initProxyRoutingControl,
+  isSplitTunnelToggleMode,
+  setProxyRoutingUiReloadCallback,
+  toggleSplitTunnelFromMain,
+} from "./proxy-routing";
 import { wireCoordinatePaste } from "./coord-paste";
 import { readActiveTabUrl } from "./active-tab";
 import { restoreFiltersDraft } from "./drafts";
@@ -243,9 +248,13 @@ document.getElementById("setManualCoords")?.addEventListener("click", () => {
   });
 });
 
-// VPN Sync toggle
+// Unified Main-screen auto-follow / VPN Sync toggle
 document.getElementById("vpnSyncToggle")?.addEventListener("change", (e: Event) => {
   const target = e.target as HTMLInputElement;
+  if (isSplitTunnelToggleMode()) {
+    void toggleSplitTunnelFromMain(target.checked);
+    return;
+  }
   if (target.checked) {
     activateVpnSyncMode();
   } else {

@@ -39,6 +39,12 @@ export interface NodeLocationEntry {
 export interface ProxyRoutingSettings {
   /** Master switch for automatic Mihomo / Clash split-tunnel following. */
   enabled: boolean;
+  /**
+   * True once the user has configured Clash / Mihomo split-tunnel routing.
+   * Lets the Main-screen toggle switch seamlessly between Manual Location (off)
+   * and Auto-Follow Split-Tunnel (on) without reverting to single-exit VPN sync.
+   */
+  configured?: boolean;
   /** Mihomo / Clash External Controller base URL, e.g. "http://127.0.0.1:9097". */
   controllerUrl: string;
   /** Optional Bearer secret for the External Controller. */

@@ -96,6 +96,58 @@ describe("Popup active-tab split-tunnel location display", () => {
     expect(document.getElementById("detailLocation")?.textContent).toContain("Pomona, United States");
     expect(document.getElementById("detailLocation")?.textContent).toContain("34.043000");
     expect(document.getElementById("detailTimezone")?.textContent).toContain("America/Los_Angeles");
+    // Unified Main toggle is ON (auto split-tunnel), manual picker & legacy Re-sync button both hidden
+    expect((document.getElementById("vpnSyncToggle") as HTMLInputElement).checked).toBe(true);
+    expect(document.querySelector('label[for="vpnSyncToggle"]')?.textContent).toBe(
+      "Auto-Follow Split-Tunnel"
+    );
+    expect(document.getElementById("inputModeTabs")?.style.display).toBe("none");
+    expect(document.getElementById("vpnSyncMode")?.style.display).toBe("none");
+  });
+
+  test("toggling unified switch OFF restores manual location display and city/coords picker", async () => {
+    const settings: Settings = {
+      ...makeSettingsWithHongKongFallback(),
+      vpnSyncEnabled: false,
+      proxyRouting: {
+        ...DEFAULT_SETTINGS.proxyRouting!,
+        enabled: false,
+        configured: true,
+      },
+    };
+    document.documentElement.lang = "zh-CN";
+    const inactiveInsight: TabRoutingInsight = {
+      tabUrl: "https://web.telegram.org/",
+      host: "web.telegram.org",
+      proxyRoutingActive: false,
+      route: null,
+      nodeGeo: null,
+      effectiveEnabled: true,
+      effectiveTimezone: "Asia/Hong_Kong",
+      effectiveLocale: null,
+      effectiveWebrtcBlocked: true,
+      engineCdpActive: false,
+      speechVoicesFiltered: false,
+      auditItems: [],
+      warningCount: 0,
+    };
+
+    vi.mocked(browser.runtime.sendMessage).mockImplementation((msg: unknown) => {
+      const m = msg as { type?: string };
+      if (m.type === "GET_SETTINGS") return Promise.resolve(settings);
+      if (m.type === "GET_TAB_ROUTING_INSIGHT") return Promise.resolve(inactiveInsight);
+      if (m.type === "CHECK_TAB_INJECTION") return Promise.resolve({ injected: true, error: null });
+      return Promise.resolve({});
+    });
+
+    await loadSettings();
+
+    expect((document.getElementById("vpnSyncToggle") as HTMLInputElement).checked).toBe(false);
+    expect(document.querySelector('label[for="vpnSyncToggle"]')?.textContent).toBe("自动跟随分流");
+    expect(document.getElementById("locationName")?.textContent).toBe("Hong Kong");
+    expect(document.getElementById("inputModeTabs")?.style.display).not.toBe("none");
+    expect(document.getElementById("searchMode")?.style.display).toBe("block");
+    expect(document.getElementById("vpnSyncMode")?.style.display).toBe("none");
   });
 
   test("Main location card and Details view clearly show bypassed DIRECT state on domestic sites", async () => {

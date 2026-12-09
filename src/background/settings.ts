@@ -350,6 +350,9 @@ export function validateProxyRoutingSettings(value: unknown): ProxyRoutingSettin
   if (typeof raw.filterSpeechVoices === "boolean") {
     base.filterSpeechVoices = raw.filterSpeechVoices;
   }
+  if (raw.configured === true || base.enabled || base.secret.length > 0) {
+    base.configured = true;
+  }
 
   if (raw.nodeOverrides && typeof raw.nodeOverrides === "object") {
     const cleanOverrides: Record<string, NodeLocationEntry> = {};

@@ -1434,9 +1434,16 @@ export async function handleSetProxyRoutingSettings(
       const merged = validateProxyRoutingSettings({
         ...prev,
         ...payload.proxyRouting,
+        configured: true,
         nodeOverrides: payload.proxyRouting.nodeOverrides ?? prev.nodeOverrides,
       });
-      return { proxyRouting: merged };
+      return {
+        proxyRouting: merged,
+        // Once Clash / Mihomo split-tunnel is configured, the Main-screen switch
+        // is purely Manual Location (off) <-> Auto Split-Tunnel (on); always keep
+        // legacy single-exit vpnSyncEnabled off so it never conflicts with either mode.
+        vpnSyncEnabled: false,
+      };
     });
     if (!saved) return { error: "STORAGE_ERROR" };
     updated = saved;

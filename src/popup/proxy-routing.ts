@@ -20,6 +20,33 @@ import { fitNavBar } from "./filters-nav";
 
 let onSettingsChanged: (() => Promise<void>) | null = null;
 let wired = false;
+let splitTunnelConfigured = false;
+
+/**
+ * True when Clash / Mihomo split-tunnel routing has been configured, so the
+ * Main-screen toggle acts as a clean Manual Location (off) ↔ Auto Split-Tunnel (on) switch.
+ */
+export function isSplitTunnelToggleMode(): boolean {
+  return splitTunnelConfigured;
+}
+
+/** Toggle split-tunnel auto-follow directly from the Main-screen switch. */
+export async function toggleSplitTunnelFromMain(enabled: boolean): Promise<void> {
+  const toggle = document.getElementById("vpnSyncToggle") as HTMLInputElement | null;
+  if (toggle) toggle.disabled = true;
+  try {
+    await browser.runtime.sendMessage({
+      type: "SET_PROXY_ROUTING_SETTINGS",
+      payload: { proxyRouting: { enabled } },
+    });
+    if (onSettingsChanged) await onSettingsChanged();
+  } catch (err) {
+    console.error("Failed to toggle split-tunnel mode:", err);
+    if (toggle) toggle.checked = !enabled;
+  } finally {
+    if (toggle) toggle.disabled = false;
+  }
+}
 
 /** Set callback invoked after proxy-routing actions mutate settings or state. */
 export function setProxyRoutingUiReloadCallback(cb: () => Promise<void>): void {
@@ -138,6 +165,9 @@ export function initProxyRoutingControl(): void {
 /** Populate form inputs and Settings row summary from loaded Settings. */
 export function restoreProxyRoutingControl(settings: Settings): void {
   const cfg = settings.proxyRouting;
+  splitTunnelConfigured = Boolean(
+    cfg && (cfg.enabled || cfg.configured === true || cfg.secret.trim().length > 0)
+  );
   if (!cfg) return;
 
   const enabledToggle = document.getElementById(

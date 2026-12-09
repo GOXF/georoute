@@ -344,7 +344,11 @@ async function initialize(): Promise<void> {
   // Auto-sync VPN location on startup if enabled. On Safari this is gated by
   // the app's autoSyncBlocked signal — startup re-sync is "automatic", so it's
   // Pro-only on iOS (fail-open; macOS/Chrome/Firefox unaffected).
-  if (settings.vpnSyncEnabled && !(__SAFARI__ && settings.autoSyncBlocked)) {
+  if (
+    settings.vpnSyncEnabled &&
+    !settings.proxyRouting?.enabled &&
+    !(__SAFARI__ && settings.autoSyncBlocked)
+  ) {
     try {
       const result = await syncVpnLocation(false);
       if (!("error" in result)) {

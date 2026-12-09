@@ -117,8 +117,8 @@ function runCheck(): Promise<void> {
 
 async function doCheck(): Promise<void> {
   const settings = await loadSettings();
-  if (!settings.vpnSyncEnabled) {
-    logger.debug("[RESYNC] VPN sync not enabled; ignoring trigger");
+  if (!settings.vpnSyncEnabled || settings.proxyRouting?.enabled) {
+    logger.debug("[RESYNC] Single-exit VPN sync inactive or superseded by split-tunnel; ignoring trigger");
     return;
   }
 

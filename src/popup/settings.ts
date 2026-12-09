@@ -21,7 +21,11 @@ import { reflectDebuggerModeState } from "./debugger-mode";
 import { restoreAccuracyControl } from "./accuracy";
 import { restorePrecisionCadenceControl, restorePrecisionControl } from "./precision";
 import { restoreLocaleControl } from "./locale";
-import { restoreProxyRoutingControl, renderTabRoutingAndAudit } from "./proxy-routing";
+import {
+  isSplitTunnelToggleMode,
+  restoreProxyRoutingControl,
+  renderTabRoutingAndAudit,
+} from "./proxy-routing";
 import { applySettingsProNote, setRowLocked, syncAllValueRows } from "./settings-rows";
 
 /**
@@ -237,44 +241,97 @@ export async function loadSettings(preloaded?: Settings): Promise<void> {
     // Verbosity have no module of their own to do it).
     syncAllValueRows();
 
-    // Restore VPN sync toggle state (Req 4.1–4.4)
+    // Restore the unified Main-screen Auto-Follow / VPN Sync toggle state:
+    // - Once Clash / Mihomo Split-Tunnel is configured, this single switch cleanly
+    //   controls Manual Location (OFF) ↔ Auto-Follow Split-Tunnel (ON), avoiding
+    //   a confusing dual-switch setup or redundant single-exit Re-sync button.
+    // - For users who have never configured Split-Tunnel, it remains the standard
+    //   single-exit "Sync with VPN" toggle (Req 4.1–4.4).
     const vpnSyncToggle = document.getElementById("vpnSyncToggle") as HTMLInputElement | null;
+    const vpnSyncLabel = document.querySelector<HTMLLabelElement>('label[for="vpnSyncToggle"]');
+    const vpnSyncTooltip = document.getElementById("vpnSyncTooltip");
     const inputModeTabs = document.getElementById("inputModeTabs");
     const vpnPanel = document.getElementById("vpnSyncMode");
     const searchPanel = document.getElementById("searchMode");
     const coordsPanel = document.getElementById("coordsMode");
 
-    if (vpnSyncToggle) {
-      vpnSyncToggle.checked = !!settings.vpnSyncEnabled;
-    }
+    const splitToggleMode = isSplitTunnelToggleMode();
+    const splitEnabled = Boolean(settings.proxyRouting?.enabled);
+    const isZh = (document.documentElement.lang || "").toLowerCase().startsWith("zh");
 
-    if (settings.vpnSyncEnabled) {
-      if (inputModeTabs) inputModeTabs.style.display = "none";
-      if (searchPanel) searchPanel.style.display = "none";
-      if (coordsPanel) coordsPanel.style.display = "none";
-      if (vpnPanel) vpnPanel.style.display = "block";
+    if (splitToggleMode) {
+      if (vpnSyncLabel) {
+        vpnSyncLabel.textContent = isZh ? "自动跟随分流" : "Auto-Follow Split-Tunnel";
+      }
+      if (vpnSyncTooltip) {
+        vpnSyncTooltip.textContent = isZh
+          ? "开启后按 Clash / Mihomo 分流规则为每个网站自动匹配出口位置、时区与语言；关闭后使用下方手动设置的位置。"
+          : "When on, each website automatically matches its Clash / Mihomo split-tunnel exit location, timezone, and language. Turn off to use your manual location below.";
+      }
+      if (vpnSyncToggle) {
+        vpnSyncToggle.checked = splitEnabled;
+      }
 
-      // If a previous sync succeeded, show re-sync button instead of sync button
-      if (settings.locationName) {
-        const syncBtn = document.getElementById("vpnSyncButton");
-        const resyncBtn = document.getElementById("vpnResyncButton");
-
-        if (syncBtn) syncBtn.style.display = "none";
-        if (resyncBtn) resyncBtn.style.display = "block";
+      if (splitEnabled) {
+        // Auto split-tunnel ON: hide manual city/coords picker AND hide legacy single-exit VPN button
+        if (inputModeTabs) inputModeTabs.style.display = "none";
+        if (searchPanel) searchPanel.style.display = "none";
+        if (coordsPanel) coordsPanel.style.display = "none";
+        if (vpnPanel) vpnPanel.style.display = "none";
+      } else {
+        // Auto split-tunnel OFF: pure manual location mode
+        const coordsTabActive = document
+          .getElementById("coordsModeTab")
+          ?.classList.contains("active");
+        if (inputModeTabs) inputModeTabs.style.display = "";
+        if (searchPanel) searchPanel.style.display = coordsTabActive ? "none" : "block";
+        if (coordsPanel) coordsPanel.style.display = coordsTabActive ? "block" : "none";
+        if (vpnPanel) vpnPanel.style.display = "none";
+        if (clearBtn) {
+          clearBtn.style.display = settings.location ? "" : "none";
+        }
       }
     } else {
-      // Not in VPN sync mode: show the tabs and keep whichever input mode the
-      // user currently has selected (default: search). Reloading settings after
-      // applying a location must NOT force the view back to search, or the
-      // coordinates tab would collapse out from under the user every time they
-      // paste coordinates or click Set Location.
-      const coordsTabActive = document
-        .getElementById("coordsModeTab")
-        ?.classList.contains("active");
-      if (inputModeTabs) inputModeTabs.style.display = "";
-      if (searchPanel) searchPanel.style.display = coordsTabActive ? "none" : "block";
-      if (coordsPanel) coordsPanel.style.display = coordsTabActive ? "block" : "none";
-      if (vpnPanel) vpnPanel.style.display = "none";
+      if (vpnSyncLabel) {
+        vpnSyncLabel.textContent = t("toggle_syncWithVpn") || "Sync with VPN";
+      }
+      if (vpnSyncTooltip) {
+        vpnSyncTooltip.textContent =
+          t("vpnSync_tooltip") ||
+          "This syncs your spoofed location to your current public IP. It auto-updates a few seconds after your VPN changes servers — or use Re-sync to update immediately.";
+      }
+      if (vpnSyncToggle) {
+        vpnSyncToggle.checked = !!settings.vpnSyncEnabled;
+      }
+
+      if (settings.vpnSyncEnabled) {
+        if (inputModeTabs) inputModeTabs.style.display = "none";
+        if (searchPanel) searchPanel.style.display = "none";
+        if (coordsPanel) coordsPanel.style.display = "none";
+        if (vpnPanel) vpnPanel.style.display = "block";
+
+        // If a previous sync succeeded, show re-sync button instead of sync button
+        if (settings.locationName) {
+          const syncBtn = document.getElementById("vpnSyncButton");
+          const resyncBtn = document.getElementById("vpnResyncButton");
+
+          if (syncBtn) syncBtn.style.display = "none";
+          if (resyncBtn) resyncBtn.style.display = "block";
+        }
+      } else {
+        // Not in VPN sync mode: show the tabs and keep whichever input mode the
+        // user currently has selected (default: search). Reloading settings after
+        // applying a location must NOT force the view back to search, or the
+        // coordinates tab would collapse out from under the user every time they
+        // paste coordinates or click Set Location.
+        const coordsTabActive = document
+          .getElementById("coordsModeTab")
+          ?.classList.contains("active");
+        if (inputModeTabs) inputModeTabs.style.display = "";
+        if (searchPanel) searchPanel.style.display = coordsTabActive ? "none" : "block";
+        if (coordsPanel) coordsPanel.style.display = coordsTabActive ? "block" : "none";
+        if (vpnPanel) vpnPanel.style.display = "none";
+      }
     }
 
     const warningMessage = document.getElementById("warningMessage");

@@ -3,13 +3,13 @@
   "version": "2.3.0",
   "type": "module",
   "description": "Proxy-aware split-tunnel geolocation, timezone, and locale spoofing extension for Clash / Mihomo (derived from GeoSpoof, Apache-2.0)",
-  "homepage": "https://github.com/yinyues2/georoute",
+  "homepage": "https://github.com/GOXF/georoute",
   "repository": {
     "type": "git",
-    "url": "https://github.com/yinyues2/georoute.git"
+    "url": "https://github.com/GOXF/georoute.git"
   },
   "bugs": {
-    "url": "https://github.com/yinyues2/georoute/issues"
+    "url": "https://github.com/GOXF/georoute/issues"
   },
   "engines": {
     "node": ">=24.15.0"

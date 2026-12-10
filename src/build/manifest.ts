@@ -45,7 +45,7 @@ export function generateManifest(target: BrowserTarget, version: string): Record
     description: "__MSG_extensionDescription__",
     default_locale: "en",
     author: "GeoRoute Contributors (derived from GeoSpoof, Apache-2.0)",
-    homepage_url: "https://github.com/yinyues2/georoute",
+    homepage_url: "https://github.com/GOXF/georoute",
     incognito: "spanning",
     version,
     // `proxy` powers the VPN-sync auto-resync watcher: GeoSpoof observes
@@ -141,7 +141,7 @@ export function generateManifest(target: BrowserTarget, version: string): Record
     optional_permissions: ["userScripts"],
     browser_specific_settings: {
       gecko: {
-        id: "georoute@yinyues2.github.io",
+        id: "georoute@goxf.github.io",
         strict_min_version: "140.0",
         data_collection_permissions: {
           required: ["none"],

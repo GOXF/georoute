@@ -1,0 +1,58 @@
+name: Release
+
+# Push a tag like v2.3.0 (or run manually) to build the Chromium and Firefox
+# packages and publish them as GitHub Release assets that can be loaded
+# directly with "Load unpacked" / "Load Temporary Add-on".
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to publish (e.g. v2.3.0). Created on the current commit if missing."
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+      - name: Resolve version
+        id: v
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "ver=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Build Chromium package
+        run: |
+          npm run build:chromium
+          test -f dist/manifest.json
+          (cd dist && zip -qr "../georoute-chromium-${{ steps.v.outputs.tag }}.zip" .)
+
+      - name: Build Firefox package
+        run: |
+          rm -rf dist
+          npm run build:firefox
+          test -f dist/manifest.json
+          (cd dist && zip -qr "../georoute-firefox-${{ steps.v.outputs.tag }}.zip" .)
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.v.outputs.tag }}
+          name: GeoRoute ${{ steps.v.outputs.tag }}
+          generate_release_notes: true
+          files: |
+            georoute-chromium-${{ steps.v.outputs.tag }}.zip
+            georoute-firefox-${{ steps.v.outputs.tag }}.zip

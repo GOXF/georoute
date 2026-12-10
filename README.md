@@ -12,12 +12,12 @@
 
 Ordinary geolocation spoofers assume a **single global VPN exit** and pin every browser tab to one fixed city. If you use rule-based split-tunneling (**Clash Verge / Mihomo / Clash Party / FlClash**), different websites exit from different countries at the same time:
 
-| Website | Clash / Mihomo Route | What Ordinary Spoofers Report | What GeoRoute Reports |
-| :--- | :--- | :--- | :--- |
-| Domestic sites (Bilibili, Baidu, Taobao…) | `DIRECT` | Fake overseas city (conflicts with local IP, breaks local calls) | **Auto-Bypassed (`DIRECT`)** — real local location, timezone & WebRTC |
-| AI platforms | `AI` → Japan node | Fixed single city (mismatch!) | **Tokyo, Japan** (`Asia/Tokyo`, `ja-JP`) |
-| Telegram / Social | `Telegram` → US node | Fixed single city (mismatch!) | **Los Angeles / Pomona, US** (`America/Los_Angeles`, `en-US`) |
-| Fallback traffic | `Final` → Hong Kong node | Fixed single city | **Hong Kong** (`Asia/Hong_Kong`, `zh-HK`) |
+| Website                                   | Clash / Mihomo Route     | What Ordinary Spoofers Report                                    | What GeoRoute Reports                                                 |
+| :---------------------------------------- | :----------------------- | :--------------------------------------------------------------- | :-------------------------------------------------------------------- |
+| Domestic sites (Bilibili, Baidu, Taobao…) | `DIRECT`                 | Fake overseas city (conflicts with local IP, breaks local calls) | **Auto-Bypassed (`DIRECT`)** — real local location, timezone & WebRTC |
+| AI platforms                              | `AI` → Japan node        | Fixed single city (mismatch!)                                    | **Tokyo, Japan** (`Asia/Tokyo`, `ja-JP`)                              |
+| Telegram / Social                         | `Telegram` → US node     | Fixed single city (mismatch!)                                    | **Los Angeles / Pomona, US** (`America/Los_Angeles`, `en-US`)         |
+| Fallback traffic                          | `Final` → Hong Kong node | Fixed single city                                                | **Hong Kong** (`Asia/Hong_Kong`, `zh-HK`)                             |
 
 GeoRoute reads your live split-tunnel routing decisions and keeps **every browser signal on every tab consistent with its actual exit IP** — with zero cross-signal contradictions.
 
@@ -27,7 +27,7 @@ GeoRoute reads your live split-tunnel routing decisions and keeps **every browse
 
 ### Step 1: Download the Pre-Built Extension
 
-1. Go to the [**GitHub Releases**](https://github.com/yinyues2/georoute/releases) page.
+1. Go to the [**GitHub Releases**](https://github.com/GOXF/georoute/releases) page.
 2. Download the ZIP for your browser and unzip it:
    - **Chrome / Edge / Brave / Arc:** `georoute-chromium-v2.3.0.zip`
    - **Firefox:** `georoute-firefox-v2.3.0.zip`
@@ -63,14 +63,14 @@ GeoRoute reads your live split-tunnel routing decisions and keeps **every browse
 
 **95% of users never need any script or Node.js.** GeoRoute works completely standalone right out of the box.
 
-| Capability | Standalone Extension Mode (Default) | With Optional Companion Bridge |
-| :--- | :--- | :--- |
-| **External scripts / Node.js needed?** | **None (0 scripts)** | Optional single-file JS (`node companion/mihomo-bridge.mjs`) |
-| Live Clash / Mihomo split-tunnel following | Yes (`ws:///connections` + `/rules` + `/proxies`) | Yes |
-| `DIRECT` domestic/LAN auto-bypass | Yes (built-in rules + live connection detection) | Yes (100% exact local `ruleset/*.yaml` pre-matching) |
-| Single-timezone regions (`HK/JP/SG/TW/KR/UK/DE/FR/NL…`) | Automatic | Automatic |
-| City-named multi-timezone nodes (`LAX/NYC/SJC/Seattle…`) | Automatic | Automatic |
-| Unnamed multi-timezone nodes (e.g. `US-Node-01` with no city) | Click **Set City** once in Settings UI (saved permanently) | Automatic real exit-IP city & timezone probing |
+| Capability                                                    | Standalone Extension Mode (Default)                        | With Optional Companion Bridge                               |
+| :------------------------------------------------------------ | :--------------------------------------------------------- | :----------------------------------------------------------- |
+| **External scripts / Node.js needed?**                        | **None (0 scripts)**                                       | Optional single-file JS (`node companion/mihomo-bridge.mjs`) |
+| Live Clash / Mihomo split-tunnel following                    | Yes (`ws:///connections` + `/rules` + `/proxies`)          | Yes                                                          |
+| `DIRECT` domestic/LAN auto-bypass                             | Yes (built-in rules + live connection detection)           | Yes (100% exact local `ruleset/*.yaml` pre-matching)         |
+| Single-timezone regions (`HK/JP/SG/TW/KR/UK/DE/FR/NL…`)       | Automatic                                                  | Automatic                                                    |
+| City-named multi-timezone nodes (`LAX/NYC/SJC/Seattle…`)      | Automatic                                                  | Automatic                                                    |
+| Unnamed multi-timezone nodes (e.g. `US-Node-01` with no city) | Click **Set City** once in Settings UI (saved permanently) | Automatic real exit-IP city & timezone probing               |
 
 > **Why Companion Bridge is optional & transparent:** Everyday users can stay in **Standalone Mode** with zero scripts. Power users who want automated exit-IP probing and exact local ruleset pre-matching can audit [`companion/mihomo-bridge.mjs`](companion/mihomo-bridge.mjs) (a single zero-dependency plain JS file) and optionally run it manually (`node companion/mihomo-bridge.mjs`), via [`companion/start-bridge-windows.cmd`](companion/start-bridge-windows.cmd), or as a silent headless Windows logon task via [`companion/install-windows-autostart.ps1`](companion/install-windows-autostart.ps1). See [`companion/README.md`](companion/README.md).
 
@@ -108,6 +108,13 @@ No. GeoRoute only reads routing state from your local Clash/Mihomo controller so
 - If you opt into the Companion Bridge, it binds strictly to `127.0.0.1`, checks `Host` and extension `Origin` headers (DNS rebinding protection), enforces path containment on local rulesets, and supports optional Bearer token auth.
 
 ---
+
+> ⚠️ **Do not load GitHub's "Code → Download ZIP" source archive directly** — it has no `manifest.json`, so Chrome reports "Manifest file is missing or unreadable". Use the `georoute-chromium-*.zip` from Releases, or build it yourself and load the `dist` folder.
+
+## Maintaining This Fork (GOXF)
+
+- Upstream: [yinyues2/georoute](https://github.com/yinyues2/georoute) (itself derived from GeoSpoof, Apache-2.0). When upstream changes, use **Sync fork → Update branch** on the repository page.
+- Releases: push a `v*` tag (e.g. `v2.3.0`) or run the **Release** workflow manually; it builds the Chromium and Firefox packages and attaches them to a GitHub Release.
 
 ## Build from Source (Developers)
 

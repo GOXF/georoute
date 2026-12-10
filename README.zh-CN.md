@@ -14,12 +14,12 @@
 
 但如果你平时用的是 **Clash / Mihomo 规则分流**，每个网站的真实出口其实是完全不同的：
 
-| 你正在访问的网站 | Clash 分流出口 | 普通伪造插件的表现 | GeoRoute 的表现 |
-| :--- | :--- | :--- | :--- |
-| 国内网站（B站、百度、淘宝、飞书…） | `DIRECT`（直连） | 死锁在海外城市（位置/时区冲突，且国内视频会议卡顿） | **自动直连放行** — 保留本机真实位置、时区与原生 WebRTC |
-| AI 服务 | `AI` 组 → 日本节点 | 死锁在别的国家（穿帮！） | **自动对齐东京**（`Asia/Tokyo`、`ja-JP`） |
-| Telegram / 社交平台 | `Telegram` 组 → 美国节点 | 死锁在别的国家（穿帮！） | **自动对齐美国出口城市**（`America/Los_Angeles`、`en-US`） |
-| 其他默认流量 | `Final` 组 → 香港节点 | 单一固定位置 | **自动对齐香港**（`Asia/Hong_Kong`、`zh-HK`） |
+| 你正在访问的网站                   | Clash 分流出口           | 普通伪造插件的表现                                  | GeoRoute 的表现                                            |
+| :--------------------------------- | :----------------------- | :-------------------------------------------------- | :--------------------------------------------------------- |
+| 国内网站（B站、百度、淘宝、飞书…） | `DIRECT`（直连）         | 死锁在海外城市（位置/时区冲突，且国内视频会议卡顿） | **自动直连放行** — 保留本机真实位置、时区与原生 WebRTC     |
+| AI 服务                            | `AI` 组 → 日本节点       | 死锁在别的国家（穿帮！）                            | **自动对齐东京**（`Asia/Tokyo`、`ja-JP`）                  |
+| Telegram / 社交平台                | `Telegram` 组 → 美国节点 | 死锁在别的国家（穿帮！）                            | **自动对齐美国出口城市**（`America/Los_Angeles`、`en-US`） |
+| 其他默认流量                       | `Final` 组 → 香港节点    | 单一固定位置                                        | **自动对齐香港**（`Asia/Hong_Kong`、`zh-HK`）              |
 
 当你在 Clash 里手动切节点时，GeoRoute 也会自动感知并立刻重新对齐受影响的标签页。
 
@@ -29,7 +29,7 @@
 
 ### 第 1 步：下载现成插件包
 
-1. 打开本项目的 [**Releases 发布页**](https://github.com/yinyues2/georoute/releases)。
+1. 打开本项目的 [**Releases 发布页**](https://github.com/GOXF/georoute/releases)。
 2. 按你的浏览器下载对应的压缩包并**解压到一个固定文件夹**（后续不要删这个文件夹）：
    - **Chrome / Edge / Brave / Arc：** 下载 `georoute-chromium-v2.3.0.zip`
    - **Firefox：** 下载 `georoute-firefox-v2.3.0.zip`
@@ -69,14 +69,14 @@
 
 **95% 的日常用户完全不需要安装 Node.js，也不需要运行任何命令行或脚本！** 直接用**纯扩展独立模式**即可完整运行：
 
-| 功能项 | 纯扩展独立模式（默认，推荐绝大多数人） | 可选伴侣桥模式（极客进阶） |
-| :--- | :--- | :--- |
-| **需要装 Node / 跑脚本吗？** | **完全不需要（0 脚本）** | 需要自行执行 `node companion/mihomo-bridge.mjs` |
-| 实时跟随 Clash / Mihomo 分流规则 | 支持（直连 Mihomo 控制器与实时连接流） | 支持 |
-| 国内网站 `DIRECT` 自动放行 | 支持（内置常见规则集 + 实时连接判定） | 支持（精确读取本地 `ruleset/*.yaml`） |
-| 单时区国家/地区（港/日/新/台/韩/英/德/法/荷…） | 自动精准匹配 | 自动精准匹配 |
-| 名称含城市的多时区节点（洛杉矶/纽约/西雅图/LAX/SJC…） | 自动精准匹配 | 自动精准匹配 |
-| 名称未写城市的美国/加拿大/澳洲节点（如“美国家宽01”） | 在插件设置里点一下 **Set City** 手动选一次城市（永久记住） | 全自动探测每个节点的真实出口 IP 与城市 |
+| 功能项                                                | 纯扩展独立模式（默认，推荐绝大多数人）                     | 可选伴侣桥模式（极客进阶）                      |
+| :---------------------------------------------------- | :--------------------------------------------------------- | :---------------------------------------------- |
+| **需要装 Node / 跑脚本吗？**                          | **完全不需要（0 脚本）**                                   | 需要自行执行 `node companion/mihomo-bridge.mjs` |
+| 实时跟随 Clash / Mihomo 分流规则                      | 支持（直连 Mihomo 控制器与实时连接流）                     | 支持                                            |
+| 国内网站 `DIRECT` 自动放行                            | 支持（内置常见规则集 + 实时连接判定）                      | 支持（精确读取本地 `ruleset/*.yaml`）           |
+| 单时区国家/地区（港/日/新/台/韩/英/德/法/荷…）        | 自动精准匹配                                               | 自动精准匹配                                    |
+| 名称含城市的多时区节点（洛杉矶/纽约/西雅图/LAX/SJC…） | 自动精准匹配                                               | 自动精准匹配                                    |
+| 名称未写城市的美国/加拿大/澳洲节点（如“美国家宽01”）  | 在插件设置里点一下 **Set City** 手动选一次城市（永久记住） | 全自动探测每个节点的真实出口 IP 与城市          |
 
 > **完全由你自由选择（纯扩展 vs 满血伴侣桥）：**  
 > 绝大多数人直接用默认「纯扩展模式」就够了，不需要跑任何脚本；如果你想要“满血版”（自动读取全部本地 YAML 规则集 + 一键探测每个节点真实出口 IP 与城市），仓库里已完整开源零依赖明文伴侣桥 [`companion/mihomo-bridge.mjs`](companion/mihomo-bridge.mjs)，并贴心附带了可选的 Windows 启动脚本 [`companion/start-bridge-windows.cmd`](companion/start-bridge-windows.cmd) 和一键无黑框开机静默自启脚本 [`companion/install-windows-autostart.ps1`](companion/install-windows-autostart.ps1)（支持 `-Uninstall` 一键卸载），源码全部透明可审阅，用不用完全自己决定。详见 [`companion/README.md`](companion/README.md)。
@@ -113,6 +113,13 @@
 - **开源协议**：本项目基于 [GeoSpoof](https://github.com/GeoSpoof/geospoof) 按 **Apache License 2.0** 协议独立二次开发并开源（详见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)），与 GeoSpoof LLC 无隶属或背书关系。
 
 ---
+
+> ⚠️ **不要直接加载 GitHub 的「Code → Download ZIP」源码包**，那里没有 `manifest.json`，Chrome 会报「清单文件缺失或不可读取」。请用 Releases 里的 `georoute-chromium-*.zip`，或按下文自己构建后加载 `dist` 文件夹。
+
+## 本仓库（GOXF fork）的维护方式
+
+- 上游：[yinyues2/georoute](https://github.com/yinyues2/georoute)（再往上是 GeoSpoof，Apache-2.0）。上游有更新时，在 GitHub 仓库页点 **Sync fork → Update branch** 同步。
+- 发版：推送 `v*` 标签（如 `v2.3.0`），或在 Actions 里手动运行 **Release**，会自动构建 Chromium / Firefox 压缩包并发布到 Releases。
 
 ## 开发者从源码构建
 

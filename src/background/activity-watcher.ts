@@ -30,6 +30,12 @@
  * first and the activity triggers that follow just hit the IP-diff check and
  * no-op. Self-gates on `vpnSyncEnabled` at check time (in the shared gate).
  *
+ * A low-frequency periodic alarm (`VPN_RESYNC_POLL_ALARM`, every 30 s) closes
+ * the remaining gap: switching the VPN / Clash node while no tab navigates.
+ * It funnels into the same gate, so it inherits the debounce, the 10 s floor,
+ * the rate-limit backoff and the `vpnSyncEnabled` self-gate, and costs one
+ * cheap IP lookup per tick only while VPN sync is on.
+ *
  * Engine support:
  *   - `tabs.onUpdated`: all engines.
  *   - `idle.onStateChanged`: Chromium + Firefox (the `idle` permission is
@@ -43,6 +49,37 @@ import { triggerResyncCheck } from "./resync-core";
 const logger = createLogger("BG");
 
 let _listenersInstalled = false;
+
+/** Periodic exit-IP re-check alarm name. */
+export const VPN_RESYNC_POLL_ALARM = "vpn-resync-poll";
+/** Period of the re-check alarm (30 s is the Chromium minimum). */
+export const VPN_RESYNC_POLL_PERIOD_MINUTES = 0.5;
+
+/** Alarm handler: run a gated re-sync check. */
+export function onVpnResyncPollAlarm(): void {
+  triggerResyncCheck("periodic-poll");
+}
+
+/**
+ * Ensure the periodic re-check alarm exists without resetting its schedule on
+ * every background respawn.
+ */
+async function ensurePollAlarm(): Promise<boolean> {
+  const alarms = browser.alarms;
+  if (!alarms?.create) return false;
+  try {
+    const existing = alarms.get ? await alarms.get(VPN_RESYNC_POLL_ALARM) : undefined;
+    if (existing?.periodInMinutes === VPN_RESYNC_POLL_PERIOD_MINUTES) return true;
+    await alarms.create(VPN_RESYNC_POLL_ALARM, {
+      delayInMinutes: VPN_RESYNC_POLL_PERIOD_MINUTES,
+      periodInMinutes: VPN_RESYNC_POLL_PERIOD_MINUTES,
+    });
+    return true;
+  } catch (err) {
+    logger.warn("[ACTIVITY-WATCH] Could not schedule periodic re-check:", err);
+    return false;
+  }
+}
 
 function onTabUpdated(
   _tabId: number,
@@ -90,6 +127,7 @@ export function installActivityWatcher(): void {
   }
 
   _listenersInstalled = true;
+  void ensurePollAlarm();
   logger.info(
     "[ACTIVITY-WATCH] Installed activity triggers (tabs:",
     installedTab + ", idle:",

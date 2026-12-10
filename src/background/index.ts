@@ -27,7 +27,11 @@ import {
 import { handleMessage, handleSetLocation } from "./messages";
 import { syncVpnLocation } from "./vpn-sync";
 import { installProxyWatcher } from "./proxy-watcher";
-import { installActivityWatcher } from "./activity-watcher";
+import {
+  installActivityWatcher,
+  VPN_RESYNC_POLL_ALARM,
+  onVpnResyncPollAlarm,
+} from "./activity-watcher";
 import { adoptPendingSettingsFromApp } from "./app-bridge";
 import { removeLegacyMainWorldRegistration } from "./legacy-main-world-cleanup";
 import { updateBootstrapRegistration } from "./bootstrap-register";
@@ -695,6 +699,10 @@ browser.alarms.onAlarm.addListener((alarm: Alarms.Alarm) => {
   if (alarm.name === SITE_GROUPS_REFRESH_ALARM) {
     // Never rejects.
     void refreshSiteGroups({ manual: false });
+    return;
+  }
+  if (alarm.name === VPN_RESYNC_POLL_ALARM) {
+    onVpnResyncPollAlarm();
     return;
   }
   if (alarm.name === PROXY_ROUTING_SYNC_ALARM) {
